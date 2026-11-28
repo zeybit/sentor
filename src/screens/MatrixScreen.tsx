@@ -6,6 +6,7 @@ import { destinyMatrix, compatMatrix, healthMap, ageMap, Matrix } from '../engin
 import { COUPLE, COUPLE_INTRO, COUPLE_POS, buildCouple } from '../content/coupleArcana';
 import { ARCANA, POS, CHAKRA, MxPos, mxStory, SECTION_INTRO, ADVICE } from '../content/arcana';
 import { HubItem, TodayHub } from '../ui/Cosmic';
+import { LOVE_EX } from '../content/loveExamples';
 import { scrollTop } from '../nav';
 import { Chips, Expand, H1, H3, P, Section, Segmented, Sub, st, useLayout } from '../ui/kit';
 import { C, F } from '../theme';
@@ -118,6 +119,26 @@ export default function MatrixScreen() {
   const Item = ({ pos, n, label, explain }: { pos: MxPos; n: number; label?: string; explain?: boolean }) => (
     <CardRow n={n} label={label ?? POS[pos].title[lang]} title={an(n)}>{mxStory(pos, n, { explain })[lang]}</CardRow>
   );
+  /** Aşk noktası için somut örnekler: partner, tanışma, senaryo, dikkat */
+  const LoveExample = ({ n }: { n: number }) => {
+    const x = LOVE_EX[n]; if (!x) return null;
+    const row = (k: string, v: string, c = C.ink) => (
+      <View style={{ marginTop: 10 }}>
+        <Text style={{ fontFamily: F.sansMed, fontSize: 12.5, letterSpacing: 0.4, color: C.sub }}>{k}</Text>
+        <Text style={{ fontFamily: F.sans, fontSize: 16, lineHeight: 25, color: c, marginTop: 2 }}>{v}</Text>
+      </View>
+    );
+    return (
+      <View style={{ marginTop: -10, marginBottom: 26, marginLeft: narrowCard ? 0 : 92, paddingLeft: 14, borderLeftWidth: 2, borderLeftColor: C.second, maxWidth: 640 }}>
+        <Text style={{ fontFamily: F.sansMed, fontSize: 13, color: C.second }}>{tx(`Örnekle: aşk noktandaki ${n} sana ne verebilir?`, `By example: what ${n} on your love point can bring`, lang)}</Text>
+        {row(tx('Nasıl bir partner', 'What kind of partner', lang), x.partner[lang])}
+        {row(tx('Nerede, nasıl tanışabilirsin', 'Where and how you may meet', lang), x.meet[lang])}
+        {row(tx('Sık görülen senaryo', 'A common scenario', lang), x.pattern[lang])}
+        {row(tx('Dikkat etmen gereken', 'What to watch', lang), x.watch[lang], C.rose)}
+        <Text style={{ fontFamily: F.sans, fontSize: 12.5, lineHeight: 19, color: C.sub, marginTop: 10 }}>{tx('Bunlar Kader Matrisi yorumcularının bu enerji için ortaklaştığı anlamlardır; kesin bir olay değil, sık görülen bir eğilimdir.', 'These are the meanings Destiny Matrix readers agree on for this energy: a common tendency, not a certain event.', lang)}</Text>
+      </View>
+    );
+  };
   /** Ana enerjiler kişinin portresi gibi: tepe, sol, merkez, sağ, alt */
   const Spread = () => {
     const w = narrowCard ? 62 : 92;
@@ -183,7 +204,9 @@ export default function MatrixScreen() {
     lovemoney: (
         <Section>
         <Intro k="lovemoney" />
-        <Item pos="love" n={m.love} /><Item pos="money" n={m.money} /><Item pos="X" n={m.X} />
+        <Item pos="love" n={m.love} />
+        <LoveExample n={m.love} />
+        <Item pos="money" n={m.money} /><Item pos="X" n={m.X} />
       </Section>
     ),
     purpose: (
