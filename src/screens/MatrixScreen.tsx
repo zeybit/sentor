@@ -8,7 +8,7 @@ import { ARCANA, POS, CHAKRA, MxPos, mxStory, SECTION_INTRO, ADVICE } from '../c
 import { HubItem, TodayHub } from '../ui/Cosmic';
 import { LOVE_EX } from '../content/loveExamples';
 import { scrollTop } from '../nav';
-import { Chips, Expand, H1, H3, P, Section, Segmented, Sub, st, useLayout } from '../ui/kit';
+import { Chips, Expand, H1, H3, P, Section, Segmented, Sub, st, useLayout, InfoTitle } from '../ui/kit';
 import { C, F } from '../theme';
 import { TarotCard, TAROT_CREDIT } from '../ui/TarotCard';
 import { ShareToggle, safeName } from '../ui/ShareImage';
@@ -119,26 +119,39 @@ export default function MatrixScreen() {
   const Item = ({ pos, n, label, explain }: { pos: MxPos; n: number; label?: string; explain?: boolean }) => (
     <CardRow n={n} label={label ?? POS[pos].title[lang]} title={an(n)}>{mxStory(pos, n, { explain })[lang]}</CardRow>
   );
-  /** Aşk noktası için somut örnekler: partner, tanışma, senaryo, dikkat */
-  const LoveExample = ({ n }: { n: number }) => {
-    const x = LOVE_EX[n]; if (!x) return null;
-    const row = (k: string, v: string, c = C.ink) => (
-      <View style={{ marginTop: 10 }}>
-        <Text style={{ fontFamily: F.sansMed, fontSize: 12.5, letterSpacing: 0.4, color: C.sub }}>{k}</Text>
-        <Text style={{ fontFamily: F.sans, fontSize: 16, lineHeight: 25, color: c, marginTop: 2 }}>{v}</Text>
-      </View>
-    );
+  /** Bir konumun bu kişiye ne verebileceği: konum ne anlatır, ne verebilir, örnek, dikkat */
+  type Tip = { label: string; n: number; pos: MxPos; what?: string };
+  const tipRows = (t: Tip) => {
+    const a = ARCANA[t.n]; if (!a) return null;
+    const lx = t.pos === 'love' ? LOVE_EX[t.n] : null;
+    const rows: [string, string, string?][] = lx ? [
+      [tx('Nasıl bir partner', 'What kind of partner', lang), lx.partner[lang]],
+      [tx('Nerede, nasıl tanışabilirsin', 'Where and how you may meet', lang), lx.meet[lang]],
+      [tx('Sık görülen senaryo', 'A common scenario', lang), lx.pattern[lang]],
+      [tx('Dikkat', 'Watch', lang), lx.watch[lang], C.rose],
+    ] : [
+      [tx('Sana ne verebilir', 'What it can give you', lang), (t.pos === 'money' ? a.money : t.pos === 'tail' || t.pos === 'D' || t.pos === 'ancestry' ? a.karma : a.plus)[lang].replace(/^(Ders|The lesson): /, '')],
+      ...(t.pos === 'X' ? [[tx('Aşkta karşılığı', 'In love', lang), a.love[lang]] as [string, string]] : []),
+      [tx('Öneri', 'Tip', lang), ADVICE[t.n][lang]],
+      [tx('Dikkat', 'Watch', lang), a.minus[lang], C.rose],
+    ];
     return (
-      <View style={{ marginTop: -10, marginBottom: 26, marginLeft: narrowCard ? 0 : 92, paddingLeft: 14, borderLeftWidth: 2, borderLeftColor: C.second, maxWidth: 640 }}>
-        <Text style={{ fontFamily: F.sansMed, fontSize: 13, color: C.second }}>{tx(`Örnekle: aşk noktandaki ${n} sana ne verebilir?`, `By example: what ${n} on your love point can bring`, lang)}</Text>
-        {row(tx('Nasıl bir partner', 'What kind of partner', lang), x.partner[lang])}
-        {row(tx('Nerede, nasıl tanışabilirsin', 'Where and how you may meet', lang), x.meet[lang])}
-        {row(tx('Sık görülen senaryo', 'A common scenario', lang), x.pattern[lang])}
-        {row(tx('Dikkat etmen gereken', 'What to watch', lang), x.watch[lang], C.rose)}
-        <Text style={{ fontFamily: F.sans, fontSize: 12.5, lineHeight: 19, color: C.sub, marginTop: 10 }}>{tx('Bunlar Kader Matrisi yorumcularının bu enerji için ortaklaştığı anlamlardır; kesin bir olay değil, sık görülen bir eğilimdir.', 'These are the meanings Destiny Matrix readers agree on for this energy: a common tendency, not a certain event.', lang)}</Text>
+      <View key={t.label} style={{ marginBottom: 14 }}>
+        <Text style={{ fontFamily: F.sansMed, fontSize: 13, color: C.gold }}>{t.label} · {t.n} {a.name[lang]}</Text>
+        {t.what ?? POS[t.pos]?.what ? <Text style={{ fontFamily: F.sans, fontSize: 13.5, lineHeight: 20, color: C.sub, marginTop: 2 }}>{t.what ?? POS[t.pos].what[lang]}</Text> : null}
+        {rows.map(([k, v, c]) => (
+          <Text key={k} style={{ fontFamily: F.sans, fontSize: 14.5, lineHeight: 22, color: c ?? C.ink, marginTop: 4 }}><Text style={{ fontFamily: F.sansMed, color: c ?? C.ink }}>{k}: </Text>{v}</Text>
+        ))}
       </View>
     );
   };
+  const PosTips = ({ items }: { items: Tip[] }) => (
+    <View style={{ marginTop: -8, marginBottom: 18, position: 'relative', zIndex: 50 }}>
+      <InfoTitle title={tx('Bu konumlar sana ne verebilir?', 'What can these positions give you?', lang)} info={items.map(t => `${t.label}: ${t.n}`).join(', ')} width={520}
+        style={{ fontFamily: F.sansMed, fontSize: 15, color: C.rose, marginTop: 2 }}
+        node={<View>{items.map(tipRows)}<Text style={{ fontFamily: F.sans, fontSize: 12, lineHeight: 18, color: C.sub }}>{tx('Kader Matrisi yorumcularının bu enerjiler için ortaklaştığı anlamlar; kesin olay değil, eğilim.', 'Meanings Destiny Matrix readers agree on: tendencies, not certain events.', lang)}</Text></View>} />
+    </View>
+  );
   /** Ana enerjiler kişinin portresi gibi: tepe, sol, merkez, sağ, alt */
   const Spread = () => {
     const w = narrowCard ? 62 : 92;
@@ -179,12 +192,14 @@ export default function MatrixScreen() {
         <Spread />
         <ShareToggle label={tx('Matris açılım kartın', 'Your matrix spread card', lang)} build={buildMx} filename={`kader-matrisi-${safeName(person.name)}.png`} lang={lang} />
         <Intro k="core" />
+        <PosTips items={[{ label: POS.A.title[lang], n: m.A, pos: 'A' }, { label: POS.B.title[lang], n: m.B, pos: 'B' }, { label: POS.C.title[lang], n: m.C, pos: 'C' }, { label: tx('Bu hayattaki görevin', 'Your task in this life', lang), n: m.D, pos: 'D' }, { label: POS.E.title[lang], n: m.E, pos: 'E' }]} />
         <Item pos="A" n={m.A} /><Item pos="B" n={m.B} /><Item pos="C" n={m.C} /><Item pos="D" n={m.D} label={tx('Bu hayattaki görevin', 'Your task in this life', lang)} /><Item pos="E" n={m.E} />
       </Section>
     ),
     tail: (
         <Section>
         <Intro k="tail" />
+        <PosTips items={[{ label: tx('Geçmişten getirdiğin tema', 'The theme you carry from the past', lang), n: m.D1, pos: 'tail' }, { label: tx('Bugün nasıl yaşıyorsun', 'How you live it today', lang), n: m.D2, pos: 'tail', what: tx('Geçmişten gelen temanın bugünkü hayatında nasıl göründüğü.', 'How the old theme shows up in your life today.', lang) }, { label: tx('Çözüldüğünde varacağın yer', 'Where you arrive once resolved', lang), n: m.D, pos: 'D' }]} />
         <Text style={{ fontFamily: F.serif, fontSize: 34, color: C.danger, marginBottom: 8 }}>{m.tail[2]}-{m.tail[1]}-{m.tail[0]}</Text>
         <P style={{ marginBottom: 18, maxWidth: 640 }}>{lang === 'tr'
           ? `Kuyruk üç sayıdan oluşur ve merkezden dışa doğru okunur: ${m.tail[2]} geçmişten getirdiğin temayı, ${m.tail[1]} bu temayı bugün nasıl yaşadığını, ${m.tail[0]} ise dersi çözdüğünde varacağın yeri anlatır.`
@@ -197,6 +212,7 @@ export default function MatrixScreen() {
     talent: (
         <Section>
         <Intro k="talent" />
+        <PosTips items={[{ label: tx('Doğuştan getirdiğin yetenek', 'The gift you were born with', lang), n: m.B2, pos: 'talent' }, { label: tx('Geliştirdikçe açılan yetenek', 'The gift that opens as you develop it', lang), n: m.B1, pos: 'talent', what: tx('Emek verdikçe ortaya çıkan, zamanla güçlenen yetenek.', 'The gift that appears and grows as you put in effort.', lang) }]} />
         <Item pos="talent" n={m.B2} explain={false} label={tx('Doğuştan getirdiğin yetenek', 'The gift you were born with', lang)} />
         <Item pos="talent" n={m.B1} explain={false} label={tx('Geliştirdikçe açılan yetenek', 'The gift that opens as you develop it', lang)} />
       </Section>
@@ -204,14 +220,14 @@ export default function MatrixScreen() {
     lovemoney: (
         <Section>
         <Intro k="lovemoney" />
-        <Item pos="love" n={m.love} />
-        <LoveExample n={m.love} />
-        <Item pos="money" n={m.money} /><Item pos="X" n={m.X} />
+        <PosTips items={[{ label: POS.love.title[lang], n: m.love, pos: 'love' }, { label: POS.money.title[lang], n: m.money, pos: 'money' }, { label: POS.X.title[lang], n: m.X, pos: 'X' }]} />
+        <Item pos="love" n={m.love} /><Item pos="money" n={m.money} /><Item pos="X" n={m.X} />
       </Section>
     ),
     purpose: (
         <Section>
         <Intro k="purpose" />
+        <PosTips items={(['personal', 'social', 'spiritual', 'planetary'] as MxPos[]).map(k => ({ label: POS[k].title[lang], n: (m as any)[k] as number, pos: k }))} />
         {(['personal', 'social', 'spiritual', 'planetary'] as MxPos[]).map(k => {
           const n = (m as any)[k] as number;
           return (
@@ -228,6 +244,7 @@ export default function MatrixScreen() {
     family: (
         <Section>
         <Intro k="ancestry" />
+        <PosTips items={[{ label: tx('Baba tarafı', 'Father’s side', lang), n: m.F, pos: 'ancestry' }, { label: tx('Baba tarafı (2)', 'Father’s side (2)', lang), n: m.H, pos: 'ancestry' }, { label: tx('Anne tarafı', 'Mother’s side', lang), n: m.G, pos: 'ancestry' }, { label: tx('Anne tarafı (2)', 'Mother’s side (2)', lang), n: m.I, pos: 'ancestry' }]} />
         {([[m.F, m.H, tx('Baba tarafın', 'Your father’s side', lang), m.male], [m.G, m.I, tx('Anne tarafın', 'Your mother’s side', lang), m.female]] as [number, number, string, number][]).map(([x, y, label, line]) => (
           <View key={label} style={{ marginBottom: 22 }}>
             <View style={{ flexDirection: 'row', gap: 10, marginBottom: 8 }}>
