@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Platform, ScrollView } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Platform, ScrollView } from 'react-native';
 import { Modal, Pressable, Text, TextInput, TextInputProps, useWindowDimensions, View, ViewStyle } from 'react-native';
 import { C, F, onThemeChange } from '../theme';
 import { useStore } from '../store';
@@ -267,4 +267,35 @@ export function InfoTitle({ title, info, style, node, width = 440 }: { title: st
       ) : null}
     </View>
   );
+}
+
+/** Kısa bilgi mesajı: ekranın altında belirir, birkaç saniye sonra kendiliğinden kaybolur.
+ *  `msg` her değiştiğinde (aynı metin olsa bile `key` ile) yeniden gösterilir. */
+export function Toast({ msg, onHide, ms = 3200 }: { msg: { text: string; key: number } | null; onHide: () => void; ms?: number }) {
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!msg) return;
+    a.setValue(0);
+    Animated.timing(a, { toValue: 1, duration: 220, useNativeDriver: Platform.OS !== 'web' }).start();
+    const t = setTimeout(() => Animated.timing(a, { toValue: 0, duration: 260, useNativeDriver: Platform.OS !== 'web' }).start(() => onHide()), ms);
+    return () => clearTimeout(t);
+  }, [msg?.key]);
+  if (!msg) return null;
+  const node = (
+    <Animated.View pointerEvents="box-none" accessibilityLiveRegion="polite" {...({ role: "status" } as any)}
+      style={[{ position: (Platform.OS === 'web' ? 'fixed' : 'absolute') as any, left: 16, right: 16, bottom: 88, alignItems: 'center', zIndex: 1000,
+        opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>
+      <Pressable onPress={() => Animated.timing(a, { toValue: 0, duration: 200, useNativeDriver: Platform.OS !== 'web' }).start(() => onHide())}
+        style={[{ flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 460, backgroundColor: C.card, borderRadius: 14, paddingVertical: 12, paddingHorizontal: 16, borderWidth: 1, borderColor: C.earth },
+          Platform.OS === 'web' ? ({ boxShadow: '0 18px 40px -16px rgba(0,0,0,0.7)' } as any) : null]}>
+        <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: C.earth, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ color: C.bg, fontSize: 13, fontWeight: '700' }}>✓</Text>
+        </View>
+        <Text style={{ flexShrink: 1, fontFamily: F.sansMed, fontSize: 14.5, lineHeight: 20, color: C.ink }}>{msg.text}</Text>
+      </Pressable>
+    </Animated.View>
+  );
+  // Webde sayfanın gövdesine taşınır: kaydırma alanından bağımsız, ekranın altına sabitlenir
+  if (Platform.OS === 'web' && typeof document !== 'undefined') return require('react-dom').createPortal(node, document.body);
+  return node;
 }

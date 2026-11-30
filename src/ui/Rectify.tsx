@@ -4,7 +4,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { useStore } from '../store';
 import { rectify, EventType, LifeEvent, Candidate, parseDate, RectifyResult } from '../engine/rectify';
 import { SIGNS } from '../content/base';
-import { Btn, Chips, P, Section, Sub, st } from './kit';
+import { Btn, Chips, P, Section, Sub, st, Toast } from './kit';
 import { C, F, serif } from '../theme';
 import { maskDate, dateProblem } from '../util';
 
@@ -28,6 +28,7 @@ export default function Rectify() {
   const [res, setRes] = useState<RectifyResult | null>(null);
   const [err, setErr] = useState('');
   const [applied, setApplied] = useState('');
+  const [toast, setToast] = useState<{ text: string; key: number } | null>(null);
   if (!profile) return null;
   const b = profile.birth;
   const upd = (i: number, patch: Partial<LifeEvent>) => setEvents(es => es.map((e, k) => (k === i ? { ...e, ...patch } : e)));
@@ -43,6 +44,7 @@ export default function Rectify() {
   const apply = (c: Candidate) => {
     setProfile({ ...profile, birth: { ...b, hour: c.hour, minute: c.minute, timeKnown: true }, events: valid });
     setApplied(`${pad(c.hour)}:${pad(c.minute)}`);
+    setToast({ key: Date.now(), text: tx(`Doğum saatin ${pad(c.hour)}:${pad(c.minute)} olarak değiştirildi. Bütün yorumlar yeni saate göre güncellendi.`, `Birth time changed to ${pad(c.hour)}:${pad(c.minute)}. All readings were updated.`, lang) });
   };
   const best = Math.max(0.01, res?.list[0]?.z ?? 1);
   const strong = !!res && res.confident && res.p <= 0.02;
@@ -104,6 +106,7 @@ export default function Rectify() {
           <Sub style={{ marginTop: 6 }}>{tx('Bu bir tahmindir. Kesin saati hastane kaydı ya da nüfus belgesi verir; onlara ulaşabiliyorsan önce onları kullan.', 'This is an estimate. A hospital record or birth certificate gives the exact time; use those first if you can.', lang)}</Sub>
         </Section>
       ) : null}
+      <Toast msg={toast} onHide={() => setToast(null)} />
     </View>
   );
 }
