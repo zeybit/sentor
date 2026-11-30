@@ -8,6 +8,7 @@ import { fmtDeg, positionsAt, SIGN_RULERS } from '../engine/astro';
 import { BODIES, ELEMENTS, HOUSES, SIGNS, SIGN_ELEMENT, SIGN_GLYPHS } from '../content/base';
 import { ASC, placementText } from '../content/placements';
 import { lifeAspect } from '../content/lifeTexts';
+import { tendency } from '../content/tendency';
 import type { TransitHit } from '../content/forecast';
 import { CONSTELLATIONS } from './constellations';
 import { C, F } from '../theme';
@@ -147,21 +148,45 @@ function PlanetPeek({ id, chart, hit, lang, onClose }: { id: BodyId; chart?: Cha
     </View>
   );
   const r = hit ? lifeAspect(hit.transit, hit.natal, hit.type, 'transit') : null;
+  const t = chart ? tendency(chart, id, lang) : null;
+  const para = { fontFamily: F.sans, fontSize: 14, lineHeight: 20, color: C.ink, opacity: 0.88 } as const;
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} accessibilityLabel={tx(lang, 'Kapat', 'Close')} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 56, paddingHorizontal: 16 }}>
-        <Pressable onPress={() => {}} style={[{ width: '100%', maxWidth: 440, backgroundColor: C.bg, borderRadius: 22, padding: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }, web ? ({ boxShadow: '0 24px 60px -20px rgba(0,0,0,0.8)' } as any) : null]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+      <Pressable onPress={onClose} accessibilityLabel={tx(lang, 'Kapat', 'Close')} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 48, paddingBottom: 24, paddingHorizontal: 16 }}>
+        <Pressable onPress={() => {}} style={[{ width: '100%', maxWidth: 480, maxHeight: '100%', backgroundColor: C.bg, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }, web ? ({ boxShadow: '0 24px 60px -20px rgba(0,0,0,0.8)', cursor: 'default' } as any) : null]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10 }}>
             <Sphere id={id} size={40} />
             <Text style={{ fontFamily: F.sans, fontSize: 22, color: C.ink, flex: 1 }}>{BODIES[id].glyph} {BODIES[id].name[lang]}</Text>
             <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tx(lang, 'Kapat', 'Close')} hitSlop={10}>
               <Text style={{ fontSize: 22, color: C.sub }}>✕</Text>
             </Pressable>
           </View>
-          {p ? row(tx(lang, 'Senin haritanda', 'In your chart'), p.lon, [p.house ? tx(lang, `${p.house}. ev`, `house ${p.house}`) : '', p.retro ? tx(lang, 'geri', 'retro') : ''].filter(Boolean).join(' · ')) : null}
-          {p ? <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 20, color: C.ink, opacity: 0.85, marginBottom: 6 }}>{placementText(id, p.sign)[lang]}</Text> : null}
-          {now ? row(tx(lang, 'Bugün gökte', 'In the sky today'), now.lon, now.retro ? tx(lang, 'geri', 'retro') : '') : null}
-          {r ? <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 20, color: C.ink, opacity: 0.85 }}>{r.title[lang]}</Text> : null}
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 18, paddingBottom: 18 }}>
+            {p ? row(tx(lang, 'Senin haritanda', 'In your chart'), p.lon, [p.house ? tx(lang, `${p.house}. ev`, `house ${p.house}`) : '', p.retro ? tx(lang, 'geri', 'retro') : ''].filter(Boolean).join(' · ')) : null}
+            {p ? <Text style={[para, { marginBottom: 8 }]}>{placementText(id, p.sign)[lang]}</Text> : null}
+            {t ? t.groups.map((g, gi) => (
+              <View key={gi} style={{ marginTop: 10, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' }}>
+                <Text style={{ fontFamily: F.sansMed, fontSize: 15, lineHeight: 21, color: C.gold, marginBottom: 6 }}>{g.title}</Text>
+                {g.items.map((it, ii) => (
+                  <View key={ii} style={{ marginTop: 8 }}>
+                    <Kicker style={{ fontSize: 10 }}>{it.label}</Kicker>
+                    <Text style={[para, { marginTop: 3 }]}>{it.text}</Text>
+                  </View>
+                ))}
+              </View>
+            )) : null}
+            {t?.note ? <Text style={[para, { fontSize: 12.5, color: C.sub, marginTop: 10 }]}>{t.note}</Text> : null}
+            {t && t.extra.length ? (
+              <View style={{ marginTop: 14 }}>
+                <Kicker>{tx(lang, 'Bu haritaya özel', 'Specific to this chart')}</Kicker>
+                {t.extra.map((e, k) => <Text key={k} style={[para, { marginTop: 6 }]}>• {e}</Text>)}
+              </View>
+            ) : null}
+            <View style={{ marginTop: 14 }}>
+              {now ? row(tx(lang, 'Bugün gökte', 'In the sky today'), now.lon, now.retro ? tx(lang, 'geri', 'retro') : '') : null}
+              {r ? <Text style={para}>{r.title[lang]}</Text> : null}
+            </View>
+          </ScrollView>
         </Pressable>
       </Pressable>
     </Modal>
