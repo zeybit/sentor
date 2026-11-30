@@ -6,8 +6,14 @@ export type ThemeMode = 'light' | 'dark';
 // Açık tema: eski gök atlaslarının parşömeni ve demir mürekkebi.
 const LIGHT = {
   bg: '#ECE3CE',        // parşömen
-  card: '#F7F0E0',      // opak yüzey (açılır menüler)
-  glass: 'rgba(247,240,224,0.88)',
+  card: '#FFFFFF',      // opak yüzey (açılır menüler)
+  glass: 'rgba(255,255,255,0.94)', // kartlar: parşömen üstünde beyaz
+  bar: 'rgba(247,240,224,0.9)',    // üst çubuk, alt menü, yan menü
+  cardBorder: 'rgba(110,82,34,0.14)',
+  cardShadow: '0 1px 0 rgba(255,255,255,0.8) inset, 0 14px 34px -24px rgba(90,60,20,0.35)',
+  sheet: 'rgba(255,253,248,0.97)',
+  ringFill: 'rgba(255,255,255,0.7)',
+  starInk: '#8A6216',
   ink: '#1C1813',       // demir mürekkebi
   sub: '#5E5646',
   line: 'rgba(110,82,34,0.28)',
@@ -25,8 +31,14 @@ const LIGHT = {
 const DARK: typeof LIGHT = {
   // "Gece moru": derin lacivert-mor gökyüzü, buzlu cam yüzeyler, altın vurgu
   bg: '#090A22',
-  card: '#171A3F',
-  glass: 'rgba(28,31,72,0.55)',
+  card: '#151839',
+  glass: 'rgba(22,24,60,0.6)',     // arka planla arasındaki fark yumuşak
+  bar: 'rgba(16,18,46,0.72)',
+  cardBorder: 'rgba(255,255,255,0.05)',
+  cardShadow: 'inset 0 1px 0 rgba(255,255,255,0.04), 0 16px 40px -32px rgba(0,0,0,0.55)',
+  sheet: 'rgba(12,13,40,0.94)',
+  ringFill: 'rgba(10,11,34,0.35)',
+  starInk: '#FFFFFF',
   ink: '#F2F0FA',
   sub: '#A7AACD',
   line: 'rgba(176,180,245,0.16)',
@@ -47,6 +59,8 @@ export const C = { ...DARK };
 export const ELEMENT_COLOR = [C.fire, C.earth, C.air, C.water];
 export let themeMode: ThemeMode = 'dark';
 export const isDark = () => themeMode === 'dark';
+/** İnce çizgi/yüzey tonu: karanlıkta beyaz saydamlık, krem temada pirinç saydamlık (beyaz kart üstünde de görünür) */
+export const tint = (a: number) => (themeMode === 'dark' ? `rgba(255,255,255,${a})` : `rgba(110,82,34,${Math.min(0.5, a * 1.3).toFixed(3)})`);
 /** Kişinin element ağırlıkları (ateş, toprak, hava, su); ebru ve vurgu rengi buradan */
 export let pigmentWeights: number[] = [1, 1, 1, 1];
 const listeners: (() => void)[] = [];

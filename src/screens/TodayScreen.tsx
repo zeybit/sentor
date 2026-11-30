@@ -16,7 +16,7 @@ import { YearCard } from '../ui/LillyBlocks';
 import { MonthlyTransits, LunarCalendar, PlanetaryHours, VoidMoon } from '../ui/TodayExtras';
 import { PersonalMoon, BestDays } from '../ui/ExtrasUI';
 import { T2S } from '../i18n2';
-import { C, serif } from '../theme';
+import { C, isDark, serif } from '../theme';
 import { DayCard, HubItem, PlanetGuide, Rings, TodayHeader, TodayHub, ZodiacGuide } from '../ui/Cosmic';
 import TodayMobile from '../ui/TodayMobile';
 import { positionsAt } from '../engine/astro';
@@ -38,7 +38,7 @@ export default function TodayScreen() {
   const tr = lang === 'tr';
   const sc = daily.scores;
   const energies = [
-    { title: tr ? 'Kozmik' : 'Cosmic', caption: tr ? `Günlük enerji ${sc.energy}/5` : `Daily energy ${sc.energy}/5`, color: '#F4F1FF' },
+    { title: tr ? 'Kozmik' : 'Cosmic', caption: tr ? `Günlük enerji ${sc.energy}/5` : `Daily energy ${sc.energy}/5`, color: isDark() ? '#F4F1FF' : C.violet },
     { title: tr ? 'Duygusal' : 'Emotional', caption: tr ? `İç denge ${sc.mood}/5` : `Inner balance ${sc.mood}/5`, color: '#F0A35E' },
     { title: tr ? 'Güneş tonu' : 'Solar tone', caption: tr ? `Güneş ${sg(SKY.sun.lon)} burcunda` : `Sun in ${sg(SKY.sun.lon)}`, color: '#F5C35A' },
     { title: tr ? 'İlişki' : 'Relationship', caption: tr ? `Bağ kurma ${sc.love}/5` : `Connection ${sc.love}/5`, color: '#E8789A' },

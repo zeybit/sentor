@@ -41,7 +41,7 @@ const CSS = (dark: boolean) => {
 @keyframes rsFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes rsShine{from{background-position:200% 0}to{background-position:-200% 0}}
 .rs-root{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;background:${dark
-    ? 'radial-gradient(110% 80% at 75% -5%,#3A2F8C 0%,#1C1A55 32%,#0D0E2E 62%,#06071A 100%)'
+    ? 'radial-gradient(120% 90% at 75% -5%,#231E5A 0%,#16163F 38%,#0E0F2C 68%,#0A0B22 100%)'
     : 'radial-gradient(120% 90% at 70% 0%,#F3EBD8 0%,#ECE3CE 55%,#E2D6BC 100%)'}}
 .rs-grain{position:absolute;inset:0;background-image:${GRAIN};opacity:${dark ? '.07' : '.22'};mix-blend-mode:${dark ? 'screen' : 'multiply'}}
 .rs-vig{position:absolute;inset:0;background:radial-gradient(130% 100% at 50% 40%,transparent 55%,${dark ? 'rgba(0,0,0,.55)' : 'rgba(90,60,20,.18)'} 100%)}
@@ -51,8 +51,9 @@ const CSS = (dark: boolean) => {
 .rs-limb{position:absolute;inset:0}
 .rs-rete{position:absolute;inset:0;animation:rsSpin 480s linear infinite}
 .rs-rule{position:absolute;inset:0;animation:rsSpinR 260s linear infinite}
-.rs-con{position:absolute;right:3vw;top:5vh;width:min(36vw,440px);height:min(40vw,500px);color:${dark ? '#D9DBFF' : brass};opacity:${dark ? '.55' : '.6'}}
-@media (max-width:700px){.rs-con{opacity:.28;width:70vw;height:80vw;right:-4vw;top:12vh}.rs-con text{display:none}}
+.rs-con{position:absolute;right:3vw;top:5vh;width:min(36vw,440px);height:min(40vw,500px);color:${dark ? '#D9DBFF' : brass};opacity:${dark ? '.2' : '.6'}}
+@media (max-width:700px){.rs-con{opacity:${dark ? '.12' : '.28'};width:70vw;height:80vw;right:-4vw;top:12vh}.rs-con text{display:none}}
+${dark ? '.rs-dots{opacity:.55}.rs-vig{opacity:.6}' : ''}
 ${dark ? '.rs-con text{display:none}' : ''}
 .rs-con line{stroke-dasharray:1;stroke-dashoffset:1;animation:rsDraw 1.6s cubic-bezier(.6,.1,.2,1) forwards}
 .rs-con .st{transform-box:fill-box;transform-origin:center;opacity:0;animation:rsPop .6s ease-out forwards,rsStar var(--t,5s) ease-in-out infinite}

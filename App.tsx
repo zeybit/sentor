@@ -271,12 +271,12 @@ export default function App() {
 const makeStyles = () => ({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   page: { paddingHorizontal: 16, paddingBottom: 64, width: '100%', alignSelf: 'center' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingLeft: 16, paddingRight: 8, paddingVertical: 8, zIndex: 10, backgroundColor: C.glass, borderBottomWidth: 1, borderBottomColor: C.line, ...(Platform.OS === 'web' ? { backdropFilter: 'blur(18px)' } : {}) } as any,
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingLeft: 16, paddingRight: 8, paddingVertical: 8, zIndex: 10, backgroundColor: C.bar, borderBottomWidth: 1, borderBottomColor: C.line, ...(Platform.OS === 'web' ? { backdropFilter: 'blur(18px)' } : {}) } as any,
   iconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  tabbar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.glass, paddingBottom: 4, ...(Platform.OS === 'web' ? { backdropFilter: 'blur(18px)' } : {}) } as any,
+  tabbar: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: C.bar, paddingBottom: 4, ...(Platform.OS === 'web' ? { backdropFilter: 'blur(18px)' } : {}) } as any,
   tab: { flex: 1, alignItems: 'center', paddingBottom: 4, minHeight: 56 },
   tabText: { fontFamily: F.sansMed, fontSize: 11, color: C.sub, marginTop: 3 },
-  rail: { width: 248, paddingTop: 28, paddingBottom: 20, paddingRight: 12, borderRightWidth: 1, borderRightColor: C.line, zIndex: 10, backgroundColor: C.glass, ...(Platform.OS === 'web' ? { backdropFilter: 'blur(18px)' } : {}) } as any,
+  rail: { width: 248, paddingTop: 28, paddingBottom: 20, paddingRight: 12, borderRightWidth: 1, borderRightColor: C.line, zIndex: 10, backgroundColor: C.bar, ...(Platform.OS === 'web' ? { backdropFilter: 'blur(18px)' } : {}) } as any,
   railItem: { flexDirection: 'row', alignItems: 'center', minHeight: 44, borderTopRightRadius: 10, borderBottomRightRadius: 10, paddingRight: 12, marginBottom: 2 },
 }) as const;
 const styles: ReturnType<typeof makeStyles> = makeStyles();

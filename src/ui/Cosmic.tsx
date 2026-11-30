@@ -11,7 +11,7 @@ import { lifeAspect } from '../content/lifeTexts';
 import { tendency } from '../content/tendency';
 import type { TransitHit } from '../content/forecast';
 import { CONSTELLATIONS } from './constellations';
-import { C, F } from '../theme';
+import { C, F, isDark, tint } from '../theme';
 
 type Lang = 'tr' | 'en';
 const web = Platform.OS === 'web';
@@ -21,8 +21,8 @@ const signOf = (lon: number) => Math.floor((((lon % 360) + 360) % 360) / 30);
 /** Buzlu cam kart */
 export function Glass({ children, style, pad = 18 }: { children: React.ReactNode; style?: any; pad?: number }) {
   return (
-    <View style={[{ backgroundColor: 'rgba(30,33,78,0.52)', borderRadius: 24, padding: pad, borderWidth: 1, borderColor: 'rgba(255,255,255,0.08)' },
-      web ? ({ backdropFilter: 'blur(22px)', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.07), 0 24px 60px -34px rgba(0,0,0,0.7)' } as any) : null, style]}>
+    <View style={[{ backgroundColor: C.glass, borderRadius: 24, padding: pad, borderWidth: 1, borderColor: C.cardBorder },
+      web ? ({ backdropFilter: 'blur(22px)', boxShadow: C.cardShadow } as any) : null, style]}>
       {children}
     </View>
   );
@@ -32,7 +32,7 @@ export function Kicker({ children, color, style }: { children: React.ReactNode; 
 }
 function Pill({ children, onPress, active }: { children: React.ReactNode; onPress?: () => void; active?: boolean }) {
   const body = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: active ? C.gold : 'rgba(255,255,255,0.16)', backgroundColor: active ? C.goldSoft : 'rgba(255,255,255,0.03)', borderRadius: 999, paddingVertical: 7, paddingHorizontal: 13 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: active ? C.gold : tint(0.16), backgroundColor: active ? C.goldSoft : tint(0.03), borderRadius: 999, paddingVertical: 7, paddingHorizontal: 13 }}>
       {typeof children === 'string' ? <Text style={{ fontFamily: F.mono, fontSize: 12, color: C.ink, letterSpacing: 0.6 }}>{children}</Text> : children}
     </View>
   );
@@ -57,7 +57,7 @@ export function TodayHeader({ name, chart, lang, onCalendar }: { name: string; c
       </View>
       {onCalendar ? (
         <Pressable onPress={onCalendar} accessibilityRole="button" accessibilityLabel={tx(lang, 'Gökyüzü takvimi', 'Sky calendar')}
-          style={({ pressed }) => [{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)', backgroundColor: 'rgba(255,255,255,0.05)', alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.7 }]}>
+          style={({ pressed }) => [{ width: 46, height: 46, borderRadius: 23, borderWidth: 1, borderColor: tint(0.14), backgroundColor: tint(0.05), alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.7 }]}>
           <Svg width={20} height={20} viewBox="0 0 24 24"><Circle cx={12} cy={12} r={8.5} stroke={C.ink} strokeWidth={1.5} fill="none" /><Line x1={12} y1={12} x2={12} y2={7.5} stroke={C.ink} strokeWidth={1.5} strokeLinecap="round" /><Line x1={12} y1={12} x2={15} y2={13.5} stroke={C.ink} strokeWidth={1.5} strokeLinecap="round" /></Svg>
         </Pressable>
       ) : null}
@@ -84,7 +84,7 @@ export function DayCard({ lang, energies, onCalendar }: { lang: Lang; energies: 
           return (
             <View key={k} style={{ alignItems: 'center', flex: 1 }} accessibilityLabel={d.toDateString()}>
               <Text style={{ fontFamily: F.mono, fontSize: 10.5, color: on ? C.ink : C.sub, letterSpacing: 0.6 }}>{(lang === 'tr' ? DAYS_TR : DAYS_EN)[k]}</Text>
-              <View style={{ marginTop: 8, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? 'rgba(255,255,255,0.16)' : 'transparent', borderWidth: on ? 1 : 0, borderColor: 'rgba(255,255,255,0.25)' }}>
+              <View style={{ marginTop: 8, width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? tint(0.16) : 'transparent', borderWidth: on ? 1 : 0, borderColor: tint(0.25) }}>
                 <Text style={{ fontFamily: F.mono, fontSize: 14, color: on ? C.ink : C.sub }}>{String(d.getDate()).padStart(2, '0')}</Text>
               </View>
             </View>
@@ -137,7 +137,7 @@ function PlanetPeek({ id, chart, hit, lang, onClose }: { id: BodyId; chart?: Cha
   const p = chart?.positions[id];
   const now = positionsAt(new Date(), [id])[id];
   const row = (label: string, lon: number, extra: string) => (
-    <View style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' }}>
+    <View style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: tint(0.08) }}>
       <Kicker>{label}</Kicker>
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
         <Text style={{ fontSize: 20, color: C.gold }}>{SIGN_GLYPHS[signOf(lon)]}</Text>
@@ -153,7 +153,7 @@ function PlanetPeek({ id, chart, hit, lang, onClose }: { id: BodyId; chart?: Cha
   return (
     <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable onPress={onClose} accessibilityLabel={tx(lang, 'Kapat', 'Close')} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 48, paddingBottom: 24, paddingHorizontal: 16 }}>
-        <Pressable onPress={() => {}} style={[{ width: '100%', maxWidth: 480, maxHeight: '100%', backgroundColor: C.bg, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', overflow: 'hidden' }, web ? ({ boxShadow: '0 24px 60px -20px rgba(0,0,0,0.8)', cursor: 'default' } as any) : null]}>
+        <Pressable onPress={() => {}} style={[{ width: '100%', maxWidth: 480, maxHeight: '100%', backgroundColor: C.bg, borderRadius: 22, borderWidth: 1, borderColor: tint(0.12), overflow: 'hidden' }, web ? ({ boxShadow: '0 24px 60px -20px rgba(0,0,0,0.8)', cursor: 'default' } as any) : null]}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, paddingTop: 16, paddingBottom: 10 }}>
             <Sphere id={id} size={40} />
             <Text style={{ fontFamily: F.sans, fontSize: 22, color: C.ink, flex: 1 }}>{BODIES[id].glyph} {BODIES[id].name[lang]}</Text>
@@ -165,7 +165,7 @@ function PlanetPeek({ id, chart, hit, lang, onClose }: { id: BodyId; chart?: Cha
             {p ? row(tx(lang, 'Senin haritanda', 'In your chart'), p.lon, [p.house ? tx(lang, `${p.house}. ev`, `house ${p.house}`) : '', p.retro ? tx(lang, 'geri', 'retro') : ''].filter(Boolean).join(' · ')) : null}
             {p ? <Text style={[para, { marginBottom: 8 }]}>{placementText(id, p.sign)[lang]}</Text> : null}
             {t ? t.groups.map((g, gi) => (
-              <View key={gi} style={{ marginTop: 10, padding: 14, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' }}>
+              <View key={gi} style={{ marginTop: 10, padding: 14, borderRadius: 16, backgroundColor: tint(0.04), borderWidth: 1, borderColor: tint(0.07) }}>
                 <Text style={{ fontFamily: F.sansMed, fontSize: 15, lineHeight: 21, color: C.gold, marginBottom: 6 }}>{g.title}</Text>
                 {g.items.map((it, ii) => (
                   <View key={ii} style={{ marginTop: 8 }}>
@@ -212,7 +212,7 @@ export function PlanetGuide({ hits, lang, onMore, chart }: { hits: TransitHit[];
               <Glass pad={16} style={{ width: 178, height: 210, overflow: 'hidden' }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Text style={{ fontFamily: F.sans, fontSize: 18, color: C.ink }}>{BODIES[h.transit].name[lang]}</Text>
-                  <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: tint(0.10), alignItems: 'center', justifyContent: 'center' }}>
                     <Text style={{ fontSize: 12, color: C.ink }}>{BODIES[h.transit].glyph}</Text>
                   </View>
                 </View>
@@ -242,7 +242,7 @@ export function Rings({ items, lang }: { items: { label: string; value: number; 
             <View key={k} style={{ alignItems: 'center', width: '25%', minWidth: 78 }} accessibilityLabel={`${it.label}: %${v}`}>
               <View style={{ width: S, height: S, alignItems: 'center', justifyContent: 'center' }}>
                 <Svg width={S} height={S} style={{ position: 'absolute' }}>
-                  <Circle cx={S / 2} cy={S / 2} r={R} stroke="rgba(255,255,255,0.10)" strokeWidth={sw} fill="rgba(10,11,34,0.35)" />
+                  <Circle cx={S / 2} cy={S / 2} r={R} stroke={tint(0.10)} strokeWidth={sw} fill={C.ringFill} />
                   <Circle cx={S / 2} cy={S / 2} r={R} stroke={it.color} strokeWidth={sw} fill="none" strokeLinecap="round"
                     strokeDasharray={`${(L * v) / 100} ${L}`} transform={`rotate(-90 ${S / 2} ${S / 2})`} />
                 </Svg>
@@ -304,7 +304,7 @@ export function ZodiacGuide({ start, lang }: { start: number; lang: Lang }) {
           return (
             <Pressable key={k} onPress={() => step(k)} accessibilityRole="button" accessibilityLabel={SIGNS[i][lang]} accessibilityState={{ selected: on }}
               style={{ width: on ? 70 : 52, height: 70, alignItems: 'center', justifyContent: 'center', opacity: on ? 1 : Math.abs(k) === 1 ? 0.55 : 0.28 }}>
-              {on ? <Svg width={66} height={66} style={{ position: 'absolute' }}><Circle cx={33} cy={33} r={30} stroke="rgba(255,255,255,0.45)" strokeWidth={1} strokeDasharray="3 4" fill="rgba(255,255,255,0.04)" /></Svg> : null}
+              {on ? <Svg width={66} height={66} style={{ position: 'absolute' }}><Circle cx={33} cy={33} r={30} stroke={tint(0.45)} strokeWidth={1} strokeDasharray="3 4" fill={tint(0.04)} /></Svg> : null}
               <Text style={{ fontSize: on ? 30 : 22, color: C.ink }}>{SIGN_GLYPHS[i]}</Text>
             </Pressable>
           );
@@ -312,10 +312,10 @@ export function ZodiacGuide({ start, lang }: { start: number; lang: Lang }) {
       </View>
       <View style={{ alignItems: 'center', marginVertical: 8 }} accessibilityLabel={tx(lang, `${con.name.tr} takımyıldızı`, `${con.name.en} constellation`)}>
         <Svg width={220} height={170} viewBox="-6 -6 112 112">
-          {con.edges.map(([a, b], k) => <Line key={k} x1={con.stars[a][0]} y1={con.stars[a][1]} x2={con.stars[b][0]} y2={con.stars[b][1]} stroke="rgba(220,224,255,0.55)" strokeWidth={0.5} />)}
+          {con.edges.map(([a, b], k) => <Line key={k} x1={con.stars[a][0]} y1={con.stars[a][1]} x2={con.stars[b][0]} y2={con.stars[b][1]} stroke={isDark() ? 'rgba(220,224,255,0.55)' : 'rgba(138,98,22,0.5)'} strokeWidth={0.5} />)}
           {con.stars.map(([x, y, m], k) => <React.Fragment key={k}>
-            <Circle cx={x} cy={y} r={(4 - m) * 1.6} fill="rgba(255,255,255,0.10)" />
-            <Circle cx={x} cy={y} r={(4 - m) * 0.62} fill="#FFFFFF" />
+            <Circle cx={x} cy={y} r={(4 - m) * 1.6} fill={tint(0.10)} />
+            <Circle cx={x} cy={y} r={(4 - m) * 0.62} fill={C.starInk} />
           </React.Fragment>)}
         </Svg>
       </View>
@@ -332,7 +332,7 @@ export function SignReadingPanel({ sel, lang }: { sel: number; lang: Lang }) {
   const dfmt = new Intl.DateTimeFormat(lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' });
   return (
     <View>
-      <View style={{ flexDirection: 'row', gap: 22, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.08)', marginBottom: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 22, borderBottomWidth: 1, borderBottomColor: tint(0.08), marginBottom: 14 }}>
         {(['today', 'tomorrow', 'week'] as When[]).map(w => {
           const on = w === when;
           return (
@@ -353,7 +353,7 @@ export function SignReadingPanel({ sel, lang }: { sel: number; lang: Lang }) {
         {r.bars.map((b, k) => (
           <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }} accessibilityLabel={`${b.label}: %${b.v}`}>
             <Text style={{ width: 70, textAlign: 'right', fontFamily: F.sans, fontSize: 14.5, color: C.ink }}>{b.label}</Text>
-            <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.08)' }}>
+            <View style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: tint(0.08) }}>
               <View style={[{ width: `${b.v}%`, height: 4, borderRadius: 2, backgroundColor: C.violet }, web ? ({ backgroundImage: `linear-gradient(90deg, ${C.violet}, ${C.gold})`, boxShadow: `0 0 10px ${C.glow}` } as any) : null]} />
             </View>
           </View>
