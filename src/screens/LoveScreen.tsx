@@ -38,6 +38,7 @@ import BirthForm from '../ui/BirthForm';
 import Wheel from '../ui/Wheel';
 import Tables from '../ui/Tables';
 import { Bar, Btn, Chips, H1, P, Row, Section, Segmented, Sub, st, useLayout } from '../ui/kit';
+import { Bond, Dims, DIM_LABEL, FRIEND_BAND, bondScore, famousMatch } from '../content/famousPairs';
 import { C, serif } from '../theme';
 
 type Rel = 'synastry' | 'composite' | 'davison';
@@ -52,6 +53,7 @@ export default function LoveScreen() {
   const [pid, setPid] = useState<string | null>(pend?.startsWith('compat:') ? pend.slice(7) : others[0]?.id ?? null);
   const [adding, setAdding] = useState(others.length === 0);
   const [rel, setRel] = useState<Rel>('synastry');
+  const [bond, setBond] = useState<Bond>('love');
   const [view, setView] = useState<'readings' | 'tables'>('readings');
   const [part, setPart] = useState<LovePart | null>(pend?.startsWith('compat') || pend === 'group' ? 'compat' : pend === 'story' ? 'story' : pend === 'spouse' ? 'spouse' : null);
   // Telefonda bölüm seçilmemişse kartlar görünür; webde ilk bölüm açık gelir
@@ -74,8 +76,9 @@ export default function LoveScreen() {
     const cross = synAspects(crossAspects(pc, chart, 6, [...PLANETS, 'node', 'chiron', 'juno', 'ceres', 'pallas', 'vesta', 'lilith', 'fortune'] as BodyId[]));
     const part = (k: string) => sy.parts.find(p => p.key === k)?.score;
     const ov: RadarOverride = { attraction: part('attraction'), emotion: part('emotional'), comm: part('communication'), longevity: part('longterm') };
+    const dims = (['attraction', 'emotional', 'communication', 'longterm'].map(k => part(k) ?? 50)) as Dims;
     return {
-      sy, lilly: concord(chart, pc), cross, ar: areas(score(cross)), ov,
+      sy, dims, friend: bondScore(dims, 'friend'), lilly: concord(chart, pc), cross, ar: areas(score(cross)), ov,
       wheelCross: crossAspects(pc, chart, 6, [...PLANETS, 'node'] as BodyId[]),
       comp: compositeChart(chart, pc, opts), dav: davisonChart(chart, pc, opts),
     };
@@ -133,6 +136,8 @@ export default function LoveScreen() {
 
       {data && partner ? (
         <>
+          <Text style={st.label}>{L('Bu ilişki ne?', 'What kind of bond?')}</Text>
+          <Segmented items={[{ key: 'love', label: L('Aşk', 'Love') }, { key: 'friend', label: L('Arkadaşlık', 'Friendship') }]} value={bond} onChange={v => setBond(v as Bond)} />
           <View style={{ alignItems: 'center', marginBottom: 10 }}>
             {rel === 'synastry' ? <Wheel chart={chart} outer={pc} cross={data.wheelCross} size={Math.min(width - 32, 460)} asteroids={showAsteroids} /> : <Wheel chart={relChart!} size={Math.min(width - 32, 460)} asteroids={showAsteroids} />}
             {rel === 'synastry' ? <Text style={[st.sub, { marginTop: 6 }]}><Text style={{ color: C.second }}>● {partner.name}</Text>   {profile.name}</Text> : null}
@@ -145,15 +150,16 @@ export default function LoveScreen() {
               : <Tables chart={relChart!} t={t} lang={lang} natal={false} asteroids={showAsteroids} showLots />
           ) : rel === 'synastry' ? (
             <>
-              <Section title={t.harmony}>
+              <Section title={bond === 'friend' ? L('Arkadaşlık uyumu', 'Friendship harmony') : t.harmony}>
                 <View style={{ alignItems: 'center', marginVertical: 6 }}>
-                  <Text style={{ fontFamily: serif, fontSize: 52, color: C.rose }}>%{data.sy.total}</Text>
-                  <Sub>{HARMONY[harmonyBand(data.sy.total)][lang]}</Sub>
+                  <Text style={{ fontFamily: serif, fontSize: 52, color: bond === 'friend' ? C.gold : C.rose }}>%{bond === 'friend' ? data.friend : data.sy.total}</Text>
+                  <Sub>{bond === 'friend' ? FRIEND_BAND[harmonyBand(data.friend)][lang] : HARMONY[harmonyBand(data.sy.total)][lang]}</Sub>
                 </View>
                 <RadarChart ar={data.ar} ov={data.ov} lang={lang} size={Math.min(width - 210, 360)} />
                 <Sub style={{ marginTop: 6, textAlign: 'center' }}>{lang === 'tr' ? 'Her köşe bir alandaki uyumu gösterir: 0–30 zayıf, 30–50 orta, 50–80 iyi, 80–100 mükemmel.' : 'Each corner shows harmony in one area: 0–30 weak, 30–50 average, 50–80 good, 80–100 perfect.'}</Sub>
               </Section>
-              <SharedWindows me={chart} them={pc!} meP={profile} themP={partner} lang={lang} />
+              <FamousPairCard dims={data.dims} bond={bond} lang={lang} />
+              {bond === 'love' ? <SharedWindows me={chart} them={pc!} meP={profile} themP={partner} lang={lang} /> : null}
               <SynastryReport me={chart} them={pc!} cross={data.cross} myName={profile.name} theirName={partner.name} lang={lang} asteroids={showAsteroids} ov={data.ov} total={data.sy.total} />
               <Section title={data.lilly ? data.lilly.title[lang] : ''}>
                 {data.lilly?.items.map((it, i) => <View key={i} style={st.row}><P>{it.text[lang]}</P></View>)}
@@ -323,6 +329,43 @@ function SpouseBlock() {
       </Text>}
       {gender || open ? null : <Sub style={{ marginBottom: 4 }}>{L('Eşini anlatan gezegen cinsiyete göre değişir. Ayarlar’da cinsiyet eklersen bu bölüm daha ayrıntılı olur.', 'The planet describing your partner depends on gender. Add it in Settings for a more detailed reading.')}</Sub>}
       <TodayHub lang={lang} heading="" cols={wide ? 3 : 2} open={open} onOpen={k => { setOpen(k); scrollTop(); }} back={L('Eş konularına dön', 'Back to partner topics')} items={items} />
+    </Section>
+  );
+}
+
+/** İkilinin uyum dağılımına en çok benzeyen ünlü dizi/film çifti ya da ikilisi */
+function FamousPairCard({ dims, bond, lang }: { dims: Dims; bond: Bond; lang: 'tr' | 'en' }) {
+  const m = famousMatch(dims, bond, lang);
+  const tr = lang === 'tr';
+  const LB = DIM_LABEL[bond];
+  return (
+    <Section title={bond === 'friend' ? (tr ? 'Size benzeyen ünlü ikili' : 'Famous duo most like you') : (tr ? 'Size benzeyen ünlü çift' : 'Famous couple most like you')}>
+      <View style={[st.panel, { borderLeftWidth: 3, borderLeftColor: bond === 'friend' ? C.gold : C.rose }]}>
+        <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.2, color: C.sub, textTransform: 'uppercase' }}>{m.pair.from[lang]}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginTop: 4 }}>
+          <Text style={{ fontFamily: serif, fontSize: 30, color: C.ink }}>{m.pair.names}</Text>
+          <Text style={{ fontFamily: F.mono, fontSize: 13, color: bond === 'friend' ? C.gold : C.rose }}>{tr ? `%${m.sim} benzerlik` : `${m.sim}% alike`}</Text>
+        </View>
+        <P style={{ marginTop: 8 }}>{m.pair.why[lang]}</P>
+        {m.shared ? <P style={{ marginTop: 6 }}>{m.shared}</P> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
+          {dims.map((v, i) => (
+            <View key={i} style={{ minWidth: 120, flexGrow: 1, flexBasis: '40%' }}>
+              <Text style={{ fontFamily: F.mono, fontSize: 10.5, letterSpacing: 1, color: C.sub, textTransform: 'uppercase' }}>{LB[i][lang]}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+                <View style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: C.line }}>
+                  <View style={{ width: `${v}%`, height: 6, borderRadius: 3, backgroundColor: bond === 'friend' ? C.gold : C.rose }} />
+                </View>
+                <Text style={{ fontFamily: F.mono, fontSize: 12, color: C.ink, width: 30, textAlign: 'right' }}>{v}</Text>
+              </View>
+              <Text style={{ fontFamily: F.sans, fontSize: 12, marginTop: 3, color: m.rel[i] >= 0.6 ? C.earth : m.rel[i] <= -0.6 ? C.fire : C.sub }}>
+                {m.rel[i] >= 0.6 ? (tr ? '▲ çoğu ikiliden güçlü' : '▲ stronger than most') : m.rel[i] <= -0.6 ? (tr ? '▼ çoğu ikiliden zayıf' : '▼ weaker than most') : (tr ? 'ortalama' : 'average')}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+      <Sub style={{ marginTop: 8 }}>{tr ? `Yakın ikinci: ${m.runner.names} · ${m.runner.from.tr}. Karakterler kurgusaldır. Eşleşme, dört alanın sıradan bir ikiliye göre hangisinde güçlü, hangisinde zayıf olduğunuza göre yapılır.` : `Close second: ${m.runner.names} · ${m.runner.from.en}. Characters are fictional. The match is based on which of the four areas are stronger or weaker for you than for a typical pair.`}</Sub>
     </Section>
   );
 }
