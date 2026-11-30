@@ -176,7 +176,7 @@ export default function TodayMobile({ chart, name, lang, energies, rings, hits, 
           <ScrollView style={[{ flex: 1 }, web ? ({ userSelect: 'text' } as any) : null]} contentContainerStyle={{ padding: 16, paddingBottom: 90 }} scrollEnabled={open}>
             {tab === 'day' ? <DayCard lang={lang} energies={energies} />
               : tab === 'sign' ? <SignReadingPanel sel={sel} lang={lang} />
-              : tab === 'planets' ? <PlanetGuide hits={hits} lang={lang} />
+              : tab === 'planets' ? <PlanetGuide hits={hits} lang={lang} chart={chart} />
               : <View>{details}</View>}
           </ScrollView>
         </Animated.View>

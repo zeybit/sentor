@@ -117,7 +117,7 @@ export default function TodayScreen() {
       {(() => {
         const rings = <Rings lang={lang} items={ringItems} />;
         const day = <DayCard lang={lang} energies={energies} onCalendar={toCal} />;
-        const guide = <PlanetGuide hits={daily.hits} lang={lang} />;
+        const guide = <PlanetGuide hits={daily.hits} lang={lang} chart={chart} />;
         const zod = <ZodiacGuide start={chart.positions.sun.sign} lang={lang} />;
         return wide ? (
           <View style={{ flexDirection: 'row', gap: 28, alignItems: 'flex-start' }}>

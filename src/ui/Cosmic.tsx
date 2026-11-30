@@ -1,10 +1,10 @@
 // "Gece moru" tasarım bileşenleri: buzlu cam kartlar, hafta şeridi, enerji ızgarası, gezegen rehberi,
 // yüzde halkaları, burç kaydırıcısı (takımyıldız + bugün/yarın/hafta), harita hapları ve çekirdek enerji kartları.
 import React, { useMemo, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, Line, RadialGradient, Stop } from 'react-native-svg';
 import type { BodyId, Chart } from '../engine/astro';
-import { positionsAt, SIGN_RULERS } from '../engine/astro';
+import { fmtDeg, positionsAt, SIGN_RULERS } from '../engine/astro';
 import { BODIES, ELEMENTS, HOUSES, SIGNS, SIGN_ELEMENT, SIGN_GLYPHS } from '../content/base';
 import { ASC, placementText } from '../content/placements';
 import { lifeAspect } from '../content/lifeTexts';
@@ -131,7 +131,45 @@ function Sphere({ id, size }: { id: BodyId; size: number }) {
   );
 }
 
-export function PlanetGuide({ hits, lang, onMore }: { hits: TransitHit[]; lang: Lang; onMore?: () => void }) {
+/** Gezegen kısayolu: kişinin haritasında bu gezegen hangi burç ve derecede, bugün gökte nerede */
+function PlanetPeek({ id, chart, hit, lang, onClose }: { id: BodyId; chart?: Chart; hit?: TransitHit; lang: Lang; onClose: () => void }) {
+  const p = chart?.positions[id];
+  const now = positionsAt(new Date(), [id])[id];
+  const row = (label: string, lon: number, extra: string) => (
+    <View style={{ paddingVertical: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' }}>
+      <Kicker>{label}</Kicker>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+        <Text style={{ fontSize: 20, color: C.gold }}>{SIGN_GLYPHS[signOf(lon)]}</Text>
+        <Text style={{ fontFamily: F.sans, fontSize: 19, color: C.ink }}>{SIGNS[signOf(lon)][lang]}</Text>
+        <Text style={{ fontFamily: F.mono, fontSize: 15, color: C.ink }}>{fmtDeg(lon)}</Text>
+        {extra ? <Text style={{ fontFamily: F.mono, fontSize: 12, color: C.sub }}>{extra}</Text> : null}
+      </View>
+    </View>
+  );
+  const r = hit ? lifeAspect(hit.transit, hit.natal, hit.type, 'transit') : null;
+  return (
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable onPress={onClose} accessibilityLabel={tx(lang, 'Kapat', 'Close')} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'flex-start', paddingTop: 56, paddingHorizontal: 16 }}>
+        <Pressable onPress={() => {}} style={[{ width: '100%', maxWidth: 440, backgroundColor: C.bg, borderRadius: 22, padding: 18, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' }, web ? ({ boxShadow: '0 24px 60px -20px rgba(0,0,0,0.8)' } as any) : null]}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+            <Sphere id={id} size={40} />
+            <Text style={{ fontFamily: F.sans, fontSize: 22, color: C.ink, flex: 1 }}>{BODIES[id].glyph} {BODIES[id].name[lang]}</Text>
+            <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel={tx(lang, 'Kapat', 'Close')} hitSlop={10}>
+              <Text style={{ fontSize: 22, color: C.sub }}>✕</Text>
+            </Pressable>
+          </View>
+          {p ? row(tx(lang, 'Senin haritanda', 'In your chart'), p.lon, [p.house ? tx(lang, `${p.house}. ev`, `house ${p.house}`) : '', p.retro ? tx(lang, 'geri', 'retro') : ''].filter(Boolean).join(' · ')) : null}
+          {p ? <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 20, color: C.ink, opacity: 0.85, marginBottom: 6 }}>{placementText(id, p.sign)[lang]}</Text> : null}
+          {now ? row(tx(lang, 'Bugün gökte', 'In the sky today'), now.lon, now.retro ? tx(lang, 'geri', 'retro') : '') : null}
+          {r ? <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 20, color: C.ink, opacity: 0.85 }}>{r.title[lang]}</Text> : null}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+export function PlanetGuide({ hits, lang, onMore, chart }: { hits: TransitHit[]; lang: Lang; onMore?: () => void; chart?: Chart }) {
+  const [peek, setPeek] = useState<TransitHit | null>(null);
   const seen = new Set<string>();
   const list = hits.filter(h => (seen.has(h.transit) ? false : (seen.add(h.transit), true))).slice(0, 6);
   if (!list.length) return null;
@@ -145,21 +183,24 @@ export function PlanetGuide({ hits, lang, onMore }: { hits: TransitHit[]; lang: 
         {list.map((h, k) => {
           const r = lifeAspect(h.transit, h.natal, h.type, 'transit');
           return (
-            <Glass key={k} pad={16} style={{ width: 178, height: 210, overflow: 'hidden' }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text style={{ fontFamily: F.sans, fontSize: 18, color: C.ink }}>{BODIES[h.transit].name[lang]}</Text>
-                <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontSize: 12, color: C.ink }}>{BODIES[h.transit].glyph}</Text>
+            <Pressable key={k} onPress={() => setPeek(h)} accessibilityRole="button" accessibilityLabel={BODIES[h.transit].name[lang]} style={({ pressed }) => [pressed && { opacity: 0.8 }]}>
+              <Glass pad={16} style={{ width: 178, height: 210, overflow: 'hidden' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Text style={{ fontFamily: F.sans, fontSize: 18, color: C.ink }}>{BODIES[h.transit].name[lang]}</Text>
+                  <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.10)', alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={{ fontSize: 12, color: C.ink }}>{BODIES[h.transit].glyph}</Text>
+                  </View>
                 </View>
-              </View>
-              <Text numberOfLines={4} style={{ fontFamily: F.mono, fontSize: 11.5, lineHeight: 16, color: C.ink, opacity: 0.85, marginTop: 10, maxWidth: 140 }}>{r.title[lang]}</Text>
-              <View style={{ position: 'absolute', right: h.transit === 'saturn' ? -50 : -26, bottom: -30 }} pointerEvents="none">
-                <Sphere id={h.transit} size={112} />
-              </View>
-            </Glass>
+                <Text numberOfLines={4} style={{ fontFamily: F.mono, fontSize: 11.5, lineHeight: 16, color: C.ink, opacity: 0.85, marginTop: 10, maxWidth: 140 }}>{r.title[lang]}</Text>
+                <View style={{ position: 'absolute', right: h.transit === 'saturn' ? -50 : -26, bottom: -30 }} pointerEvents="none">
+                  <Sphere id={h.transit} size={112} />
+                </View>
+              </Glass>
+            </Pressable>
           );
         })}
       </ScrollView>
+      {peek ? <PlanetPeek id={peek.transit} chart={chart} hit={peek} lang={lang} onClose={() => setPeek(null)} /> : null}
     </View>
   );
 }
