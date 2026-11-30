@@ -38,7 +38,7 @@ import BirthForm from '../ui/BirthForm';
 import Wheel from '../ui/Wheel';
 import Tables from '../ui/Tables';
 import { Bar, Btn, Chips, H1, P, Row, Section, Segmented, Sub, st, useLayout } from '../ui/kit';
-import { Bond, Dims, DIM_LABEL, FRIEND_BAND, bondScore, famousMatch } from '../content/famousPairs';
+import { Bond, Dims, DIM_LABEL, FRIEND_BAND, bondScore, famousMatch, whoIsWho } from '../content/famousPairs';
 import { C, serif } from '../theme';
 
 type Rel = 'synastry' | 'composite' | 'davison';
@@ -155,10 +155,10 @@ export default function LoveScreen() {
                   <Text style={{ fontFamily: serif, fontSize: 52, color: bond === 'friend' ? C.gold : C.rose }}>%{bond === 'friend' ? data.friend : data.sy.total}</Text>
                   <Sub>{bond === 'friend' ? FRIEND_BAND[harmonyBand(data.friend)][lang] : HARMONY[harmonyBand(data.sy.total)][lang]}</Sub>
                 </View>
-                <RadarChart ar={data.ar} ov={data.ov} lang={lang} size={Math.min(width - 210, 360)} />
+                <RadarChart ar={data.ar} ov={data.ov} lang={lang} size={Math.min(width - 210, 360)} friend={bond === 'friend'} />
                 <Sub style={{ marginTop: 6, textAlign: 'center' }}>{lang === 'tr' ? 'Her köşe bir alandaki uyumu gösterir: 0–30 zayıf, 30–50 orta, 50–80 iyi, 80–100 mükemmel.' : 'Each corner shows harmony in one area: 0–30 weak, 30–50 average, 50–80 good, 80–100 perfect.'}</Sub>
               </Section>
-              <FamousPairCard dims={data.dims} bond={bond} lang={lang} />
+              <FamousPairCard dims={data.dims} bond={bond} lang={lang} me={chart} them={pc!} myName={profile.name || L('Sen', 'You')} theirName={partner.name || L('O', 'They')} />
               {bond === 'love' ? <SharedWindows me={chart} them={pc!} meP={profile} themP={partner} lang={lang} /> : null}
               <SynastryReport me={chart} them={pc!} cross={data.cross} myName={profile.name} theirName={partner.name} lang={lang} asteroids={showAsteroids} ov={data.ov} total={data.sy.total} />
               <Section title={data.lilly ? data.lilly.title[lang] : ''}>
@@ -334,8 +334,9 @@ function SpouseBlock() {
 }
 
 /** İkilinin uyum dağılımına en çok benzeyen ünlü dizi/film çifti ya da ikilisi */
-function FamousPairCard({ dims, bond, lang }: { dims: Dims; bond: Bond; lang: 'tr' | 'en' }) {
+function FamousPairCard({ dims, bond, lang, me, them, myName, theirName }: { dims: Dims; bond: Bond; lang: 'tr' | 'en'; me: Chart; them: Chart; myName: string; theirName: string }) {
   const m = famousMatch(dims, bond, lang);
+  const who = whoIsWho(m.pair, me, them, myName, theirName, lang);
   const tr = lang === 'tr';
   const LB = DIM_LABEL[bond];
   return (
@@ -348,6 +349,24 @@ function FamousPairCard({ dims, bond, lang }: { dims: Dims; bond: Bond; lang: 't
         </View>
         <P style={{ marginTop: 8 }}>{m.pair.why[lang]}</P>
         {m.shared ? <P style={{ marginTop: 6 }}>{m.shared}</P> : null}
+        {who ? (
+          <View style={{ marginTop: 12, gap: 8 }}>
+            <Text style={{ fontFamily: F.mono, fontSize: 10.5, letterSpacing: 1, color: C.sub, textTransform: 'uppercase' }}>{tr ? 'Kim hangi karakter?' : 'Who is who?'}</Text>
+            {[{ n: myName, c: who.me, w: who.meWhy }, { n: theirName, c: who.them, w: who.themWhy }].map((r, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 12, borderRadius: 14, backgroundColor: 'rgba(255,255,255,0.04)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.07)' }}>
+                <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: bond === 'friend' ? C.gold : C.rose }}>
+                  <Text style={{ fontFamily: serif, fontSize: 18, color: C.ink }}>{(r.n || '?').charAt(0).toLocaleUpperCase(lang)}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={{ fontFamily: F.sansMed, fontSize: 16, color: C.ink }}>{r.n} <Text style={{ color: C.sub }}>→</Text> <Text style={{ color: bond === 'friend' ? C.gold : C.rose }}>{r.c.name}</Text></Text>
+                  <Text style={{ fontFamily: F.sans, fontSize: 13.5, color: C.sub, marginTop: 2 }}>{r.c.trait[lang]}</Text>
+                  <Text style={{ fontFamily: F.sans, fontSize: 13.5, lineHeight: 19, color: C.ink, opacity: 0.85, marginTop: 4 }}>{r.w}</Text>
+                </View>
+              </View>
+            ))}
+            {who.close ? <Sub>{tr ? 'İkinizin element dağılımı birbirine yakın; roller kolayca yer değiştirebilir.' : 'Your element mixes are close; the roles could easily swap.'}</Sub> : null}
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 10 }}>
           {dims.map((v, i) => (
             <View key={i} style={{ minWidth: 120, flexGrow: 1, flexBasis: '40%' }}>

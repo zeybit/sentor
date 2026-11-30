@@ -2,6 +2,7 @@
 // Her çiftin dört alandaki profili (0–100): [çekim/enerji, duygusal bağ, iletişim, uzun vade/sadakat].
 // İkilinin sinastri puanlarının dağılımına en yakın profil seçilir: hem düzey hem de "hangi alan güçlü, hangisi zayıf" biçimi önemlidir.
 import type { L, Lang } from './base';
+import type { Chart } from '../engine/astro';
 
 const l = (tr: string, en: string): L => ({ tr, en });
 export type Bond = 'love' | 'friend';
@@ -115,4 +116,78 @@ export function famousMatch(d: Dims, bond: Bond, lang: Lang): PairMatch {
   if (top(zu) === top(best.dims)) shared = lang === 'tr' ? `Sıradan bir çifte göre en güçlü alanınız ${L[top(zu)].tr}; ${best.names} ilişkisinde de öne çıkan bu.` : `Compared with a typical pair, your strongest area is ${L[top(zu)].en}; it stands out for ${best.names} too.`;
   if (low(zu) === low(best.dims)) shared = (shared ? shared + ' ' : '') + (lang === 'tr' ? `En çok emek isteyen alanınız ${L[low(zu)].tr}; onlarda da durum aynı.` : `Your area needing most work is ${L[low(zu)].en}; same for them.`);
   return { pair: best, rel, sim: Math.max(40, Math.min(97, Math.round(100 - ranked[0].x * 30))), runner: ranked[1].p, shared };
+}
+
+// ---------------- Kim hangi karakter? ----------------
+// Her karakterin element profili [ateş, toprak, hava, su] (toplam ≈ 1) ve kısa tarifi.
+// Ateş: cesur, coşkulu, atak · Toprak: ayakları yere basan, düzenli, sorumlu · Hava: konuşkan, esprili, zihinsel · Su: duygusal, sezgisel, koruyucu
+type El = [number, number, number, number];
+export interface Char { name: string; el: El; trait: L }
+const c = (name: string, el: El, tr: string, en: string): Char => ({ name, el, trait: l(tr, en) });
+const CHARS: Record<string, [Char, Char]> = {
+  'Jim & Pam': [c('Jim', [0.15, 0.25, 0.35, 0.25], 'şakacı, sabırlı, içten', 'playful, patient, sincere'), c('Pam', [0.1, 0.3, 0.2, 0.4], 'yumuşak, sanatçı ruhlu, sessiz ama sağlam', 'gentle, artistic, quiet but solid')],
+  'Monica & Chandler': [c('Monica', [0.3, 0.45, 0.1, 0.15], 'düzenli, rekabetçi, koruyucu', 'tidy, competitive, protective'), c('Chandler', [0.1, 0.15, 0.5, 0.25], 'esprili, kaygılı, şakayla kendini koruyan', 'witty, anxious, hides behind jokes')],
+  'Ross & Rachel': [c('Ross', [0.15, 0.3, 0.35, 0.2], 'bilgiç, romantik, kıskanç', 'nerdy, romantic, jealous'), c('Rachel', [0.35, 0.15, 0.35, 0.15], 'sosyal, modaya düşkün, özgürlüğünü arayan', 'social, fashionable, seeking independence')],
+  'Noah & Allie': [c('Noah', [0.3, 0.25, 0.05, 0.4], 'tutkulu, sadık, sabırlı', 'passionate, loyal, patient'), c('Allie', [0.45, 0.1, 0.2, 0.25], 'içi kıpır kıpır, özgür ruhlu, ateşli', 'restless, free-spirited, fiery')],
+  'Carrie & Mr. Big': [c('Carrie', [0.2, 0.05, 0.45, 0.3], 'meraklı, yazar ruhlu, romantik ve kararsız', 'curious, writerly, romantic and indecisive'), c('Mr. Big', [0.25, 0.45, 0.15, 0.15], 'kendinden emin, mesafeli, bağlanmaktan çekinen', 'confident, distant, wary of commitment')],
+  'Elizabeth & Mr. Darcy': [c('Elizabeth', [0.3, 0.15, 0.45, 0.1], 'zeki, hazırcevap, bağımsız', 'clever, quick-witted, independent'), c('Mr. Darcy', [0.1, 0.5, 0.1, 0.3], 'gururlu, ağırbaşlı, içten içe derin', 'proud, reserved, deep inside')],
+  'Jack & Rose': [c('Jack', [0.5, 0.05, 0.2, 0.25], 'özgür, maceracı, anı yaşayan', 'free, adventurous, living in the moment'), c('Rose', [0.25, 0.15, 0.2, 0.4], 'kalıplardan kaçmak isteyen, duygusal, cesur', 'longing to break free, emotional, brave')],
+  'Mia & Sebastian': [c('Mia', [0.25, 0.1, 0.2, 0.45], 'hayalperest, duygusal, kararlı', 'dreamy, emotional, determined'), c('Sebastian', [0.45, 0.2, 0.15, 0.2], 'tutkulu, inatçı, idealist', 'passionate, stubborn, idealistic')],
+  'Marshall & Lily': [c('Marshall', [0.15, 0.2, 0.2, 0.45], 'sıcak, saf kalpli, duygusal', 'warm, pure-hearted, emotional'), c('Lily', [0.35, 0.1, 0.35, 0.2], 'enerjik, sosyal, biraz da entrikacı', 'energetic, social, a bit of a schemer')],
+  'Leslie & Ben': [c('Leslie', [0.5, 0.25, 0.15, 0.1], 'hırslı, enerjik, coşkulu', 'ambitious, energetic, enthusiastic'), c('Ben', [0.05, 0.5, 0.35, 0.1], 'planlı, mantıklı, biraz inek', 'organised, logical, a bit nerdy')],
+  'Eda & Serkan': [c('Eda', [0.5, 0.1, 0.2, 0.2], 'ateşli, dobra, inatçı', 'fiery, outspoken, stubborn'), c('Serkan', [0.15, 0.5, 0.25, 0.1], 'mükemmeliyetçi, kontrolcü, soğuk görünen', 'perfectionist, controlling, cool on the surface')],
+  'Hayat & Murat': [c('Hayat', [0.25, 0.1, 0.25, 0.4], 'neşeli, saf, duygusal', 'cheerful, innocent, emotional'), c('Murat', [0.3, 0.4, 0.1, 0.2], 'otoriter, kıskanç, korumacı', 'bossy, jealous, protective')],
+  'Defne & Ömer': [c('Defne', [0.3, 0.35, 0.2, 0.15], 'çalışkan, gururlu, ayakları yere basan', 'hard-working, proud, down to earth'), c('Ömer', [0.25, 0.4, 0.25, 0.1], 'inatçı, işkolik, mesafeli', 'stubborn, workaholic, distant')],
+  'Bihter & Behlül': [c('Bihter', [0.4, 0.15, 0.1, 0.35], 'tutkulu, hırslı, duygusal fırtınalar yaşayan', 'passionate, ambitious, emotionally stormy'), c('Behlül', [0.35, 0.05, 0.4, 0.2], 'çapkın, havai, karar veremeyen', 'flirtatious, flighty, indecisive')],
+  'Chuck & Blair': [c('Chuck', [0.25, 0.35, 0.1, 0.3], 'hırslı, karanlık, kontrolcü', 'ambitious, dark, controlling'), c('Blair', [0.35, 0.4, 0.15, 0.1], 'planlı, hırslı, mükemmeliyetçi', 'scheming, ambitious, perfectionist')],
+  'Joey & Chandler': [c('Joey', [0.45, 0.15, 0.1, 0.3], 'rahat, iştahlı, sıcak kalpli', 'easy-going, hungry, warm-hearted'), c('Chandler', [0.1, 0.15, 0.5, 0.25], 'esprili, kaygılı, şakayla kendini koruyan', 'witty, anxious, hides behind jokes')],
+  'Monica & Rachel': [c('Monica', [0.3, 0.45, 0.1, 0.15], 'düzenli, rekabetçi, koruyucu', 'tidy, competitive, protective'), c('Rachel', [0.35, 0.15, 0.35, 0.15], 'sosyal, modaya düşkün, özgürlüğünü arayan', 'social, fashionable, seeking independence')],
+  'Meredith & Cristina': [c('Meredith', [0.15, 0.15, 0.3, 0.4], 'kara mizahlı, duygusal yaraları olan', 'darkly funny, emotionally scarred'), c('Cristina', [0.4, 0.4, 0.15, 0.05], 'hırslı, dobra, işine tutkun', 'ambitious, blunt, devoted to her work')],
+  'Frodo & Sam': [c('Frodo', [0.05, 0.25, 0.2, 0.5], 'hassas, iç dünyası derin', 'sensitive, with a deep inner world'), c('Sam', [0.1, 0.55, 0.05, 0.3], 'sadık, pratik, koruyucu', 'loyal, practical, protective')],
+  'Harry & Ron': [c('Harry', [0.45, 0.15, 0.1, 0.3], 'cesur, inatçı, adalet duygusu güçlü', 'brave, stubborn, strong sense of justice'), c('Ron', [0.25, 0.25, 0.3, 0.2], 'esprili, kıskanç, sadık', 'funny, jealous, loyal')],
+  'Sherlock & Watson': [c('Sherlock', [0.25, 0.15, 0.55, 0.05], 'dâhi, soğuk, merakını bastıramayan', 'brilliant, cold, endlessly curious'), c('Watson', [0.15, 0.45, 0.1, 0.3], 'sağduyulu, sadık, pratik', 'sensible, loyal, practical')],
+  'Timon & Pumbaa': [c('Timon', [0.4, 0.05, 0.45, 0.1], 'konuşkan, kurnaz, eğlence peşinde', 'talkative, crafty, fun-seeking'), c('Pumbaa', [0.15, 0.35, 0.05, 0.45], 'iyi kalpli, rahat, hassas', 'kind-hearted, relaxed, sensitive')],
+  'Thelma & Louise': [c('Thelma', [0.3, 0.05, 0.25, 0.4], 'saf, sonradan cesaretlenen, duygusal', 'naive, growing bolder, emotional'), c('Louise', [0.3, 0.45, 0.1, 0.15], 'kontrollü, sert, koruyucu', 'controlled, tough, protective')],
+  'Woody & Buzz': [c('Woody', [0.25, 0.4, 0.15, 0.2], 'lider, sorumluluk sahibi, biraz kıskanç', 'a leader, responsible, a little jealous'), c('Buzz', [0.5, 0.15, 0.25, 0.1], 'kendinden emin, cesur, idealist', 'confident, brave, idealistic')],
+  'Barney & Ted': [c('Barney', [0.5, 0.05, 0.4, 0.05], 'çılgın, gösterişli, kendi kurallarını koyan', 'wild, flashy, makes his own rules'), c('Ted', [0.1, 0.2, 0.3, 0.4], 'romantik, bilgiç, hayalperest', 'romantic, know-it-all, dreamy')],
+  'Mecnun & Erdal Bakkal': [c('Mecnun', [0.2, 0.05, 0.3, 0.45], 'saf, hayalperest, âşık', 'innocent, dreamy, lovestruck'), c('Erdal Bakkal', [0.45, 0.2, 0.3, 0.05], 'girişken, kurnaz, hızlı konuşan', 'pushy, crafty, fast-talking')],
+};
+
+const EL_NAME: [L, L, L, L] = [l('ateş', 'fire'), l('toprak', 'earth'), l('hava', 'air'), l('su', 'water')];
+const EL_HINT: [L, L, L, L] = [l('cesur ve coşkulu', 'bold and enthusiastic'), l('ayakları yere basan', 'grounded'), l('konuşkan ve zihinsel', 'talkative and cerebral'), l('duygusal ve sezgisel', 'emotional and intuitive')];
+
+/** Haritanın element dağılımı: Güneş, Ay ve Yükselen ağır; Merkür, Venüs, Mars daha hafif */
+export function elementMix(ch: Chart): El {
+  const out: El = [0, 0, 0, 0];
+  const add = (sign: number, w: number) => { out[sign % 4] += w; };
+  add(ch.positions.sun.sign, 3); add(ch.positions.moon.sign, 3);
+  if (ch.asc !== null) add(Math.floor(ch.asc / 30) % 12, 2);
+  add(ch.positions.mercury.sign, 1); add(ch.positions.venus.sign, 1.5); add(ch.positions.mars.sign, 1.5);
+  const t = out.reduce((a, b) => a + b, 0);
+  return out.map(v => v / t) as El;
+}
+
+export interface RoleMatch { me: Char; them: Char; meWhy: string; themWhy: string; close: boolean }
+
+/** İki kişiden hangisinin çiftteki hangi karaktere daha yakın olduğu (element profiline göre) */
+export function whoIsWho(pair: FamousPair, me: Chart, them: Chart, myName: string, theirName: string, lang: Lang): RoleMatch | null {
+  const cs = CHARS[pair.names];
+  if (!cs) return null;
+  const a = elementMix(me), b = elementMix(them);
+  const d = (x: El, y: El) => Math.sqrt(x.reduce((s, v, i) => s + (v - y[i]) ** 2, 0));
+  const straight = d(a, cs[0].el) + d(b, cs[1].el), swapped = d(a, cs[1].el) + d(b, cs[0].el);
+  const [mc, tc] = straight <= swapped ? [cs[0], cs[1]] : [cs[1], cs[0]];
+  const why = (mix: El, ch: Char, _who: string) => {
+    const order = [0, 1, 2, 3].sort((i, j) => mix[j] - mix[i]);
+    const top = order[0], second = order[1];
+    const elTxt = mix[second] >= mix[top] * 0.75
+      ? (lang === 'tr' ? `${EL_NAME[top].tr} ve ${EL_NAME[second].tr}` : `${EL_NAME[top].en} and ${EL_NAME[second].en}`)
+      : EL_NAME[top][lang];
+    const charTop = ch.el.indexOf(Math.max(...ch.el));
+    const same = charTop === top;
+    return lang === 'tr'
+      ? `Haritası ${elTxt} ağırlıklı${same ? `; ${ch.name} gibi ${EL_HINT[top].tr}.` : `; ${ch.name} profiline diğer karakterden daha yakın.`}`
+      : `Chart leans ${elTxt}${same ? `; like ${ch.name}, ${EL_HINT[top].en}.` : `; closer to ${ch.name} than to the other character.`}`;
+  };
+  return { me: mc, them: tc, meWhy: why(a, mc, myName), themWhy: why(b, tc, theirName), close: Math.abs(straight - swapped) < 0.08 };
 }

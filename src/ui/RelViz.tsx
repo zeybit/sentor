@@ -31,6 +31,11 @@ const RADAR: { id: AreaId; label: L }[] = [
   { id: 'longevity', label: l('Sadakat, uzun vade', 'Loyalty, long term') },
   { id: 'goals', label: l('Birlikte büyüme', 'Growing together') },
 ];
+/** Arkadaşlıkta aynı köşelerin adı: çekim yerine ortak enerji, sadakat tek başına */
+const RADAR_FRIEND: Partial<Record<AreaId, L>> = {
+  emotion: l('Duygusal destek', 'Emotional support'), attraction: l('Ortak enerji', 'Shared energy'),
+  pleasure: l('Ortak zevkler', 'Shared tastes'), longevity: l('Sadakat', 'Loyalty'),
+};
 export type RadarOverride = Partial<Record<AreaId, number>>;
 export function radarValues(ar: AreaResult[], ov: RadarOverride = {}) {
   return RADAR.map(r => {
@@ -41,15 +46,16 @@ export function radarValues(ar: AreaResult[], ov: RadarOverride = {}) {
     return Math.round(Math.max(8, Math.min(96, v)));
   });
 }
-export function RadarChart({ ar, lang, size = 320, ov }: { ar: AreaResult[]; lang: Lang; size?: number; ov?: RadarOverride }) {
+export function RadarChart({ ar, lang, size = 320, ov, friend }: { ar: AreaResult[]; lang: Lang; size?: number; ov?: RadarOverride; friend?: boolean }) {
   const vals = radarValues(ar, ov);
+  const lab = (i: number) => (friend && RADAR_FRIEND[RADAR[i].id]) || RADAR[i].label;
   const padX = 84, padY = 26, cx = size / 2 + padX, cy = size / 2 + padY, R = size * 0.36;
   const ang = (i: number) => 90 - i * 60;
   const pts = vals.map((v, i) => pol(cx, cy, (R * v) / 100, ang(i)));
   const best = vals.indexOf(Math.max(...vals)), worst = vals.indexOf(Math.min(...vals));
   return (
     <View style={{ alignItems: 'center' }}>
-      <Svg width={size + padX * 2} height={size + padY * 2} accessibilityLabel={tx('Uyum radarı', 'Compatibility radar', lang)}>
+      <Svg width={size + padX * 2} height={size + padY * 2} accessibilityLabel={friend ? tx('Arkadaşlık uyumu radarı', 'Friendship radar', lang) : tx('Uyum radarı', 'Compatibility radar', lang)}>
         {[0.25, 0.5, 0.75, 1].map(f => <Polygon key={f} points={RADAR.map((_, i) => pol(cx, cy, R * f, ang(i)).join(',')).join(' ')} fill="none" stroke={C.line} strokeWidth={1} />)}
         {RADAR.map((_, i) => { const [x, y] = pol(cx, cy, R, ang(i)); return <Line key={i} x1={cx} y1={cy} x2={x} y2={y} stroke={C.line} strokeWidth={1} />; })}
         <Polygon points={pts.map(p => p.join(',')).join(' ')} fill={C.second} fillOpacity={0.22} stroke={C.second} strokeWidth={2.5} />
@@ -59,15 +65,15 @@ export function RadarChart({ ar, lang, size = 320, ov }: { ar: AreaResult[]; lan
           const anchor = Math.abs(x - cx) < 4 ? 'middle' : x > cx ? 'start' : 'end';
           return (
             <G key={r.id}>
-              <SvgText x={x} y={y - 2} fontSize={12} fill={C.ink} fontWeight="600" textAnchor={anchor}>{r.label[lang]}</SvgText>
+              <SvgText x={x} y={y - 2} fontSize={12} fill={C.ink} fontWeight="600" textAnchor={anchor}>{lab(i)[lang]}</SvgText>
               <SvgText x={x} y={y + 13} fontSize={12} fill={i === best ? C.earth : i === worst ? C.fire : C.sub} fontWeight="700" textAnchor={anchor}>%{vals[i]}</SvgText>
             </G>
           );
         })}
       </Svg>
       <Text style={[st.p, { textAlign: 'center', maxWidth: 520 }]}>
-        <Text style={{ color: C.earth, fontWeight: '700' }}>{tx('En güçlü yanınız', 'Your strongest side', lang)}: </Text>{RADAR[best].label[lang].toLocaleLowerCase(lang)}.{'  '}
-        <Text style={{ color: C.fire, fontWeight: '700' }}>{tx('En çok emek isteyen', 'Needs most care', lang)}: </Text>{RADAR[worst].label[lang].toLocaleLowerCase(lang)}.
+        <Text style={{ color: C.earth, fontWeight: '700' }}>{tx('En güçlü yanınız', 'Your strongest side', lang)}: </Text>{lab(best)[lang].toLocaleLowerCase(lang)}.{'  '}
+        <Text style={{ color: C.fire, fontWeight: '700' }}>{tx('En çok emek isteyen', 'Needs most care', lang)}: </Text>{lab(worst)[lang].toLocaleLowerCase(lang)}.
       </Text>
     </View>
   );
