@@ -13,13 +13,20 @@ import type { BirthInput, BodyId, ChartOptions } from './astro';
 import { angleDiff, bodyLon, computeChart, norm, PLANETS } from './astro';
 
 export type EventType = 'love' | 'breakup' | 'career' | 'move' | 'child' | 'loss' | 'health';
-export interface LifeEvent { date: string; type: EventType } // date: GG.AA.YYYY
-type Ang = 'asc' | 'mc' | 'dsc' | 'ic';
-// Ana köşe 1; ikincil köşe düşük tutulur, yoksa Yükselen/Alçalan ekseni ters çevrilmiş saat (≈12 saat sonrası) da aynı puanı alır
-const TARGET: Record<EventType, Partial<Record<Ang, number>>> = {
-  love: { dsc: 1, asc: 0.3 }, breakup: { dsc: 1, asc: 0.3 }, career: { mc: 1, asc: 0.3 }, move: { ic: 1, asc: 0.3 },
-  child: { ic: 0.8, asc: 0.8 }, loss: { ic: 0.8, asc: 0.8 }, health: { asc: 1, dsc: 0.25 },
+export interface LifeEvent { date: string; type: EventType; approx?: boolean } // date: GG.AA.YYYY; approx: tarih ±1 ay belirsiz
+/** Hedef noktalar: 1 = Yükselen, 4 = IC, 5/6/8 = ara ev başlangıçları, 7 = Alçalan, 10 = MC. Hepsi doğum saatine bağlıdır. */
+type Pt = 1 | 4 | 5 | 6 | 7 | 8 | 10;
+// Ana nokta 1; ikincil düşük tutulur (Yükselen/Alçalan ekseni ters çevrilmiş saat aynı puanı almasın)
+const TARGET: Record<EventType, Partial<Record<Pt, number>>> = {
+  love: { 7: 1, 1: 0.3 }, breakup: { 7: 1, 1: 0.3 }, career: { 10: 1, 1: 0.3 }, move: { 4: 1, 1: 0.3 },
+  child: { 5: 1, 4: 0.5, 1: 0.25 }, loss: { 8: 1, 4: 0.5, 1: 0.25 }, health: { 1: 1, 6: 0.6 },
 };
+/** Olay türüne anlamca uyan gezegenler: bunların temasları tam, diğerleri düşük ağırlık alır (gürültüyü keser) */
+const SIG: Record<EventType, BodyId[]> = {
+  love: ['venus', 'jupiter', 'sun', 'moon'], breakup: ['saturn', 'uranus', 'pluto', 'venus'], career: ['saturn', 'jupiter', 'sun', 'mars'],
+  move: ['moon', 'uranus', 'saturn', 'jupiter'], child: ['jupiter', 'moon', 'venus', 'sun'], loss: ['saturn', 'pluto', 'neptune', 'moon'], health: ['mars', 'saturn', 'neptune', 'sun'],
+};
+const OFF = 0.3;
 const TW: Partial<Record<BodyId, number>> = { pluto: 1, uranus: 1, saturn: 1, neptune: 0.8, jupiter: 0.7, node: 0.6 };
 const SLOW: BodyId[] = ['jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'node'];
 const YEAR = 365.2422 * 864e5, DAY = 864e5;
@@ -41,56 +48,65 @@ export const parseDate = (s: string): Date | null => {
 };
 
 export interface Candidate { hour: number; minute: number; score: number; z: number; asc: number; mc: number; hits: { event: number; text: string }[] }
-export interface RectifyResult { list: Candidate[]; used: number; confident: boolean; p: number }
+export interface RectifyResult { list: Candidate[]; used: number; confident: boolean; p: number; diag?: { p: number; margin: number; margin30: number; explained: number; n: number; bestZ: number }; /** en olası aralık (dakika, 0–1439) */ range?: [number, number] }
 
 /** Bir tarihe ait, olay türünden bağımsız gökyüzü verisi (temel haritaya göre) */
-interface DateData { transits: [BodyId, number][]; arc: number; pMoon: number; ecl: number[] }
-function dateData(baseUtc: Date, baseSun: number, ay: number, t: Date): DateData {
-  const transits = SLOW.map(b => [b, norm(bodyLon(b, t) - ay)] as [BodyId, number]);
+interface DateData { transits: [BodyId, number][][]; arc: number; pMoon: number[]; ecl: number[]; approx: boolean }
+/** Yaklaşık tarihlerde ±20 günlük pencere 5 noktada örneklenir; temas, penceredeki en yakın an üzerinden ölçülür */
+const WINDOW = [-20, -10, 0, 10, 20];
+function dateData(baseUtc: Date, baseSun: number, ay: number, t: Date, approx = false): DateData {
+  const offs = approx ? WINDOW : [0];
+  const transits = offs.map(o => { const tt = new Date(t.getTime() + o * DAY); return SLOW.map(b => [b, norm(bodyLon(b, tt) - ay)] as [BodyId, number]); });
   const age = (t.getTime() - baseUtc.getTime()) / YEAR;
   const pd = new Date(baseUtc.getTime() + age * DAY);
-  const pSun = norm(bodyLon('sun', pd) - ay), pMoon = norm(bodyLon('moon', pd) - ay);
+  const pSun = norm(bodyLon('sun', pd) - ay);
+  const pMoon = offs.map(o => norm(bodyLon('moon', new Date(pd.getTime() + (o / 365.2422) * DAY)) - ay));
   const ecl: number[] = [];
   try {
-    let s = A.SearchGlobalSolarEclipse(new Date(t.getTime() - 70 * DAY));
-    while (s.peak.date.getTime() < t.getTime() + 20 * DAY) { ecl.push(norm(bodyLon('sun', s.peak.date) - ay)); s = A.NextGlobalSolarEclipse(s.peak); }
-    let l = A.SearchLunarEclipse(new Date(t.getTime() - 70 * DAY));
-    while (l.peak.date.getTime() < t.getTime() + 20 * DAY) { if (l.kind !== 'penumbral') ecl.push(norm(bodyLon('moon', l.peak.date) - ay)); l = A.NextLunarEclipse(l.peak); }
+    const w = approx ? 20 : 0;
+    let s = A.SearchGlobalSolarEclipse(new Date(t.getTime() - (70 + w) * DAY));
+    while (s.peak.date.getTime() < t.getTime() + (20 + w) * DAY) { ecl.push(norm(bodyLon('sun', s.peak.date) - ay)); s = A.NextGlobalSolarEclipse(s.peak); }
+    let l = A.SearchLunarEclipse(new Date(t.getTime() - (70 + w) * DAY));
+    while (l.peak.date.getTime() < t.getTime() + (20 + w) * DAY) { if (l.kind !== 'penumbral') ecl.push(norm(bodyLon('moon', l.peak.date) - ay)); l = A.NextLunarEclipse(l.peak); }
   } catch { /* tutulma katmanı atlanır */ }
-  return { transits, arc: norm(pSun - baseSun), pMoon, ecl };
+  return { transits, arc: norm(pSun - baseSun), pMoon, ecl, approx };
 }
 
-const ANG_TR: Record<Ang, string> = { asc: 'Yükselen', mc: 'kariyer (MC)', dsc: 'partner (Alçalan)', ic: 'yuva (IC)' };
-const ANG_EN: Record<Ang, string> = { asc: 'Ascendant', mc: 'MC', dsc: 'Descendant', ic: 'IC' };
+const PT_TR: Record<Pt, string> = { 1: 'Yükselen', 4: 'yuva noktası (IC)', 5: '5. ev başlangıcı', 6: '6. ev başlangıcı', 7: 'partner noktası (Alçalan)', 8: '8. ev başlangıcı', 10: 'kariyer noktası (MC)' };
+const PT_EN: Record<Pt, string> = { 1: 'Ascendant', 4: 'IC', 5: '5th house cusp', 6: '6th house cusp', 7: 'Descendant', 8: '8th house cusp', 10: 'MC' };
 const PN_TR: Partial<Record<BodyId, string>> = { sun: 'Güneş', moon: 'Ay', mercury: 'Merkür', venus: 'Venüs', mars: 'Mars', jupiter: 'Jüpiter', saturn: 'Satürn', uranus: 'Uranüs', neptune: 'Neptün', pluto: 'Plüton', node: 'Ay Düğümü' };
 const PN_EN: Partial<Record<BodyId, string>> = { sun: 'Sun', moon: 'Moon', mercury: 'Mercury', venus: 'Venus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus', neptune: 'Neptune', pluto: 'Pluto', node: 'Node' };
 
-/** Aday saatin köşeleri ve doğum gezegenleri */
-interface Cand { m: number; asc: number; mc: number; natal: Record<string, number>; moonShift: number }
+/** Aday saatin hedef noktaları ve doğum gezegenleri */
+interface Cand { m: number; asc: number; mc: number; pts: Record<Pt, number>; natal: Record<string, number>; moonShift: number }
 
-/** Bir olayın bir aday saat için puanı; `hits` verilirse açıklama satırları da toplanır */
+/** Bir olayın bir aday saat için puanı; `hits` verilirse açıklama satırları da toplanır.
+ *  Solar arc en ağır tekniktir: yılda ~1° ilerlediği için olay tarihi birkaç hafta kaysa bile bozulmaz. */
 function eventScore(c: Cand, type: EventType, d: DateData, hits?: string[], lang: 'tr' | 'en' = 'tr') {
-  const angles: Record<Ang, number> = { asc: c.asc, mc: c.mc, dsc: norm(c.asc + 180), ic: norm(c.mc + 180) };
-  const AN = lang === 'tr' ? ANG_TR : ANG_EN, PN = lang === 'tr' ? PN_TR : PN_EN;
+  const PTN = lang === 'tr' ? PT_TR : PT_EN, PN = lang === 'tr' ? PN_TR : PN_EN;
+  const sig = SIG[type];
+  const sw = (b: BodyId) => (sig.includes(b) ? 1 : OFF);
+  const fast = 1;
   let v = 0;
-  for (const [ak, w] of Object.entries(TARGET[type]) as [Ang, number][]) {
-    const A_ = angles[ak];
-    for (const [b, lon] of d.transits) {
-      const orb = conjOrb(lon, A_);
-      if (orb <= 1.5) { v += w * (1 - orb / 1.5) * (TW[b] ?? 0.5); hits?.push(lang === 'tr' ? `${PN[b]} geçişi ${AN[ak]} noktasında` : `transit ${PN[b]} on the ${AN[ak]}`); }
+  for (const [k, w] of Object.entries(TARGET[type]) as [string, number][]) {
+    const pt = Number(k) as Pt, X = c.pts[pt];
+    for (let bi = 0; bi < d.transits[0].length; bi++) {
+      const b = d.transits[0][bi][0];
+      const orb = Math.min(...d.transits.map(tr => conjOrb(tr[bi][1], X)));
+      if (orb <= 1.2) { v += w * (1 - orb / 1.2) * (TW[b] ?? 0.5) * sw(b) * 0.8 * fast; hits?.push(lang === 'tr' ? `${PN[b]} geçişi ${PTN[pt]} üzerinde` : `transit ${PN[b]} on the ${PTN[pt]}`); }
     }
     for (const p of PLANETS) {
       const pl = c.natal[p];
-      const o1 = conjOrb(norm(pl + d.arc), A_), o2 = conjOrb(norm(A_ + d.arc), pl);
-      if (o1 <= 1) { v += w * (1 - o1) * 0.9; hits?.push(lang === 'tr' ? `ilerletilmiş ${PN[p]}, ${AN[ak]} noktasına ulaşıyor` : `solar arc ${PN[p]} reaches the ${AN[ak]}`); }
-      if (o2 <= 1) { v += w * (1 - o2) * 0.9; hits?.push(lang === 'tr' ? `ilerletilmiş ${AN[ak]} noktası, ${PN[p]} üzerine geliyor` : `solar arc ${AN[ak]} reaches ${PN[p]}`); }
+      const o1 = conjOrb(norm(pl + d.arc), X), o2 = conjOrb(norm(X + d.arc), pl);
+      if (o1 <= 0.8) { v += w * (1 - o1 / 0.8) * sw(p); hits?.push(lang === 'tr' ? `ilerletilmiş ${PN[p]}, ${PTN[pt]} ile buluşuyor` : `solar arc ${PN[p]} meets the ${PTN[pt]}`); }
+      if (o2 <= 0.8) { v += w * (1 - o2 / 0.8) * sw(p); hits?.push(lang === 'tr' ? `ilerletilmiş ${PTN[pt]}, doğum ${PN[p]} üzerine geliyor` : `solar arc ${PTN[pt]} reaches natal ${PN[p]}`); }
     }
     // İlerletilmiş Ay, aday saatin kendi Ay konumuna göre kaydırılır
-    const pm = conjOrb(norm(d.pMoon + c.moonShift), A_);
-    if (pm <= 1.5) { v += w * (1 - pm / 1.5) * 0.8; hits?.push(lang === 'tr' ? `ilerletilmiş Ay ${AN[ak]} noktasında` : `progressed Moon on the ${AN[ak]}`); }
-    for (const el of d.ecl) {
-      const o = axisOrb(el, A_);
-      if (o <= 2) { v += w * (1 - o / 2) * 0.6; hits?.push(lang === 'tr' ? `tutulma ${AN[ak]} eksenine düşüyor` : `an eclipse on the ${AN[ak]} axis`); }
+    const pm = Math.min(...d.pMoon.map(pmn => conjOrb(norm(pmn + c.moonShift), X)));
+    if (pm <= 1.2) { v += w * (1 - pm / 1.2) * 0.6 * fast; hits?.push(lang === 'tr' ? `ilerletilmiş Ay ${PTN[pt]} üzerinde` : `progressed Moon on the ${PTN[pt]}`); }
+    if (pt === 1 || pt === 4 || pt === 7 || pt === 10) for (const el of d.ecl) {
+      const o = axisOrb(el, X);
+      if (o <= 1.5) { v += w * (1 - o / 1.5) * 0.4; hits?.push(lang === 'tr' ? `tutulma ${PTN[pt]} eksenine düşüyor` : `an eclipse on the ${PTN[pt]} axis`); }
     }
   }
   return Math.min(v, EVENT_CAP);
@@ -105,29 +121,36 @@ function seeded(seed: number) {
 const pause = () => new Promise(r => setTimeout(r, 0));
 
 /** Adımlar arasında ekrana nefes aldırmak için parça parça hesaplar */
-export async function rectify(birth: BirthInput, events: LifeEvent[], opts: ChartOptions, lang: 'tr' | 'en', onProgress?: (p: number) => void): Promise<RectifyResult> {
+export async function rectify(birth: BirthInput, events: LifeEvent[], opts: ChartOptions, lang: 'tr' | 'en', onProgress?: (p: number) => void, hint?: { from: number; to: number }): Promise<RectifyResult> {
   const base = computeChart({ ...birth, hour: birth.timeKnown ? birth.hour : 12, minute: birth.timeKnown ? birth.minute : 0, timeKnown: true }, opts);
   const ay = base.ayanamsa, baseSun = base.positions.sun.lon, baseMoon = base.positions.moon.lon;
   const evs = events.map(e => ({ e, t: parseDate(e.date) })).filter(x => x.t && x.t > base.utc) as { e: LifeEvent; t: Date }[];
   const empty: RectifyResult = { list: [], used: evs.length, confident: false, p: 1 };
   if (!evs.length) return empty;
-  const real = evs.map(x => dateData(base.utc, baseSun, ay, x.t));
+  const real = evs.map(x => dateData(base.utc, baseSun, ay, x.t, !!x.e.approx));
+  const apx = evs.map(x => !!x.e.approx);
   const types = evs.map(x => x.e.type);
 
   // 1) Aday saatler
-  const center = birth.timeKnown ? birth.hour * 60 + birth.minute : 12 * 60;
-  const span = birth.timeKnown ? 120 : 720, step = birth.timeKnown ? 2 : 4;
+  // Saat biliniyorsa ±2 saat; bilinmiyorsa kullanıcının seçtiği gün bölümü ya da bütün gün
+  const win = birth.timeKnown ? null : hint;
+  const center = birth.timeKnown ? birth.hour * 60 + birth.minute : win ? Math.round((win.from + win.to) / 2) : 12 * 60;
+  const span = birth.timeKnown ? 120 : win ? Math.ceil((win.to - win.from) / 2) : 720;
+  const step = birth.timeKnown ? 3 : win ? 3 : 5;
   const mins: number[] = [];
   for (let m = center - span; m < center + span; m += step) if (m >= 0 && m < 1440) mins.push(m);
-  const cands: Cand[] = [];
-  for (let i = 0; i < mins.length; i++) {
-    const m = mins[i];
+  const mkCand = (m: number): Cand | null => {
     const c = computeChart({ ...birth, hour: Math.floor(m / 60), minute: m % 60, timeKnown: true }, opts);
-    if (c.asc === null || c.mc === null) continue;
+    if (c.asc === null || c.mc === null || c.cusps.length < 12) return null;
     const natal: Record<string, number> = {};
     for (const p of PLANETS) natal[p] = c.positions[p].lon;
-    cands.push({ m, asc: c.asc, mc: c.mc, natal, moonShift: angleDiff(c.positions.moon.lon, baseMoon) });
-    if (i % 30 === 29) { onProgress?.((i / mins.length) * 0.6); await pause(); }
+    const cu = c.cusps;
+    return { m, asc: c.asc, mc: c.mc, pts: { 1: cu[0], 4: cu[3], 5: cu[4], 6: cu[5], 7: cu[6], 8: cu[7], 10: cu[9] }, natal, moonShift: angleDiff(c.positions.moon.lon, baseMoon) };
+  };
+  const cands: Cand[] = [];
+  for (let i = 0; i < mins.length; i++) {
+    const c = mkCand(mins[i]); if (c) cands.push(c);
+    if (i % 30 === 29) { onProgress?.((i / mins.length) * 0.5); await pause(); }
   }
   if (!cands.length) return empty;
 
@@ -135,26 +158,43 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
   const ts = evs.map(x => x.t.getTime());
   const lo = Math.max(base.utc.getTime() + YEAR, Math.min(...ts) - 6 * YEAR), hi = Math.max(lo + YEAR, Math.max(...ts) + 6 * YEAR);
   const rnd = seeded(ts.reduce((a, t, k) => (a * 31 + Math.floor(t / DAY) + k * 7 + types[k].length) | 0, 7) ^ mins[0]);
-  const mkPool = async (from: number) => {
+  const anyApx = apx.some(Boolean), anyExact = apx.some(x => !x);
+  const mkPool = async (from: number, approx: boolean) => {
     const out: DateData[] = [];
     for (let k = 0; k < POOL; k++) {
-      out.push(dateData(base.utc, baseSun, ay, new Date(lo + rnd() * (hi - lo))));
-      if (k % 15 === 14) { onProgress?.(from + (k / POOL) * 0.15); await pause(); }
+      out.push(dateData(base.utc, baseSun, ay, new Date(lo + rnd() * (hi - lo)), approx));
+      if (k % 15 === 14) { onProgress?.(from + (k / POOL) * 0.1); await pause(); }
     }
     return out;
   };
-  const poolA = await mkPool(0.6), poolB = await mkPool(0.75);
-  const sets = [...Array(NULL_SETS)].map(() => types.map(() => poolA[Math.floor(rnd() * POOL)]));
-  const tests = [...Array(TEST_SETS)].map(() => types.map(() => poolB[Math.floor(rnd() * POOL)]));
+  // Kontrol grupları, gerçek olaylarla aynı tarih belirsizliğiyle kurulur (adil karşılaştırma)
+  const poolA = anyExact ? await mkPool(0.5, false) : [], poolB = anyExact ? await mkPool(0.6, false) : [];
+  const poolAx = anyApx ? await mkPool(0.7, true) : [], poolBx = anyApx ? await mkPool(0.8, true) : [];
+  const pickFrom = (k: number, ex: DateData[], ax: DateData[]) => (apx[k] ? ax : ex)[Math.floor(rnd() * POOL)];
+  const sets = [...Array(NULL_SETS)].map(() => types.map((_, k) => pickFrom(k, poolA, poolAx)));
+  const tests = [...Array(TEST_SETS)].map(() => types.map((_, k) => pickFrom(k, poolB, poolBx)));
 
   // 3) Puanlar: gerçek olaylar ve her kontrol grubu için, her aday saatte
   const score = (c: Cand, ds: DateData[]) => ds.reduce((s, d, k) => s + eventScore(c, types[k], d), 0);
-  const realS = cands.map(c => score(c, real));
-  const nullS = cands.map(c => sets.map(ds => score(c, ds)));
-  const mu = nullS.map(r => r.reduce((a, b) => a + b, 0) / r.length);
-  // Sapmaya taban: kontrol puanları çoğunlukla sıfır olduğundan, tek bir tesadüfi eşleşme dev bir z üretmesin
-  const sd = nullS.map((r, i) => Math.max(0.8, Math.sqrt(r.reduce((a, b) => a + (b - mu[i]) ** 2, 0) / r.length)));
-  const z = realS.map((s, i) => (s - mu[i]) / sd[i]);
+  let realS = cands.map(c => score(c, real));
+  let nullS = cands.map(c => sets.map(ds => score(c, ds)));
+  const stats = (r: number[]) => { const mu = r.reduce((a, b) => a + b, 0) / r.length; return { mu, sd: Math.max(0.8, Math.sqrt(r.reduce((a, b) => a + (b - mu) ** 2, 0) / r.length)) }; };
+  let st = nullS.map(stats);
+  let z = realS.map((s, i) => (s - st[i].mu) / st[i].sd);
+
+  // 3b) İnce tarama: en iyi bölgelerin çevresi dakika dakika
+  const top0 = cands.map((c, i) => i).sort((a, b) => z[b] - z[a]);
+  const seeds: number[] = [];
+  for (const i of top0) { if (seeds.every(m => Math.abs(m - cands[i].m) >= 12)) seeds.push(cands[i].m); if (seeds.length === 6) break; }
+  const have = new Set(cands.map(c => c.m));
+  for (const s0 of seeds) for (let m = s0 - step + 1; m < s0 + step; m++) {
+    if (m < 0 || m >= 1440 || have.has(m) || ((birth.timeKnown || win) && Math.abs(m - center) > span)) continue;
+    const c = mkCand(m); if (!c) continue;
+    have.add(m); cands.push(c);
+    const rs = score(c, real), ns = sets.map(ds => score(c, ds)), stt = stats(ns);
+    realS.push(rs); nullS.push(ns); st.push(stt); z.push((rs - stt.mu) / stt.sd);
+  }
+  const mu = st.map(x => x.mu), sd = st.map(x => x.sd);
   onProgress?.(0.95);
 
   // 4) Anlamlılık: rastgele tarihlerle elde edilen "en iyi aday" puanlarının dağılımı
@@ -173,7 +213,22 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
     real.forEach((d, k) => { const h: string[] = []; eventScore(c, types[k], d, h, lang); h.forEach(text => hits.push({ event: k, text })); });
     return { hour: Math.floor(c.m / 60), minute: c.m % 60, score: realS[i], z: z[i], asc: c.asc, mc: c.mc, hits };
   });
+  // 6) Olası aralık: en iyi adayın çevresinde, puanı en iyiye yakın kalan kesintisiz dakikalar
+  const byM = cands.map((c, i) => ({ m: c.m, z: z[i] })).sort((a, b) => a.m - b.m);
+  const bi = byM.findIndex(x => x.m === cands[pick[0]].m);
+  const thr = bestZ - Math.max(0.5, Math.abs(bestZ) * 0.15);
+  const b0 = cands[pick[0]].m;
+  let l = bi, r = bi;
+  while (l > 0 && byM[l - 1].z >= thr && b0 - byM[l - 1].m <= 20) l--;
+  while (r < byM.length - 1 && byM[r + 1].z >= thr && byM[r + 1].m - b0 <= 20) r++;
+  // Komşu dakikalar arasında puan dalgalanabilir: aralık en az ±4 dakika
+  const rLo = Math.max(0, Math.min(byM[l].m, b0 - 4)), rHi = Math.min(1439, Math.max(byM[r].m, b0 + 4));
   onProgress?.(1);
   const margin = list.length > 1 ? (z[pick[0]] - z[pick[1]]) / Math.max(0.01, Math.abs(z[pick[0]])) : 1;
-  return { list, used: evs.length, confident: p <= P_OK && bestZ > 0 && margin >= MARGIN, p };
+  // En iyi saat olayların en az yarısını açıklamalı: tek bir güçlü eşleşmeyle güven verilmez
+  const explained = real.filter((d, k) => eventScore(cands[pick[0]], types[k], d) >= 0.3).length;
+  const far = cands.map((c, i) => ({ m: c.m, z: z[i] })).filter(x => Math.abs(x.m - cands[pick[0]].m) >= 30).reduce((a, x) => Math.max(a, x.z), -Infinity);
+  const margin30 = (bestZ - far) / Math.max(0.01, Math.abs(bestZ));
+  const diag = { p, margin, margin30, explained, n: real.length, bestZ };
+  return { diag, list, used: evs.length, confident: p <= P_OK && bestZ > 0 && margin >= (apx.some(Boolean) ? 0.3 : MARGIN) && explained >= Math.ceil(real.length / 2), p, range: [rLo, rHi] };
 }
