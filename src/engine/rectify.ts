@@ -48,7 +48,7 @@ export const parseDate = (s: string): Date | null => {
 };
 
 export interface Candidate { hour: number; minute: number; score: number; z: number; asc: number; mc: number; hits: { event: number; text: string }[] }
-export interface RectifyResult { list: Candidate[]; used: number; confident: boolean; p: number; diag?: { p: number; margin: number; margin30: number; explained: number; n: number; bestZ: number }; /** en olası aralık (dakika, 0–1439) */ range?: [number, number] }
+export interface RectifyResult { list: Candidate[]; used: number; confident: boolean; p: number; /** seçilen Yükselen burcu taranan aralıkta hiç yok */ noSign?: boolean; /** birbirine 9 aydan yakın olay grupları (olay numaraları, 1'den) */ clusters?: number[][]; diag?: { p: number; margin: number; margin30: number; explained: number; n: number; bestZ: number }; /** en olası aralık (dakika, 0–1439) */ range?: [number, number] }
 
 /** Bir tarihe ait, olay türünden bağımsız gökyüzü verisi (temel haritaya göre) */
 interface DateData { transits: [BodyId, number][][]; arc: number; pMoon: number[]; ecl: number[]; approx: boolean }
@@ -121,7 +121,7 @@ function seeded(seed: number) {
 const pause = () => new Promise(r => setTimeout(r, 0));
 
 /** Adımlar arasında ekrana nefes aldırmak için parça parça hesaplar */
-export async function rectify(birth: BirthInput, events: LifeEvent[], opts: ChartOptions, lang: 'tr' | 'en', onProgress?: (p: number) => void, hint?: { from: number; to: number }): Promise<RectifyResult> {
+export async function rectify(birth: BirthInput, events: LifeEvent[], opts: ChartOptions, lang: 'tr' | 'en', onProgress?: (p: number) => void, hint?: { from?: number; to?: number; ascSign?: number }): Promise<RectifyResult> {
   const base = computeChart({ ...birth, hour: birth.timeKnown ? birth.hour : 12, minute: birth.timeKnown ? birth.minute : 0, timeKnown: true }, opts);
   const ay = base.ayanamsa, baseSun = base.positions.sun.lon, baseMoon = base.positions.moon.lon;
   const evs = events.map(e => ({ e, t: parseDate(e.date) })).filter(x => x.t && x.t > base.utc) as { e: LifeEvent; t: Date }[];
@@ -130,10 +130,16 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
   const real = evs.map(x => dateData(base.utc, baseSun, ay, x.t, !!x.e.approx));
   const apx = evs.map(x => !!x.e.approx);
   const types = evs.map(x => x.e.type);
+  // Birbirine 9 aydan yakın olaylar aynı ilerletme temasını paylaşır; bağımsız kanıt sayılmasınlar diye ağırlığı bölüşürler
+  const NEAR = 270 * DAY;
+  const wts = evs.map(x => 1 / evs.filter(y => Math.abs(y.t.getTime() - x.t.getTime()) < NEAR).length);
+  const clusters: number[][] = [];
+  evs.forEach((x, k) => { const g = evs.map((y, j) => j).filter(j => Math.abs(evs[j].t.getTime() - x.t.getTime()) < NEAR); if (g.length > 1 && !clusters.some(c => c.includes(k))) clusters.push(g.map(j => j + 1)); });
 
   // 1) Aday saatler
   // Saat biliniyorsa ±2 saat; bilinmiyorsa kullanıcının seçtiği gün bölümü ya da bütün gün
-  const win = birth.timeKnown ? null : hint;
+  const win = birth.timeKnown || hint?.from === undefined || hint?.to === undefined ? null : { from: hint.from, to: hint.to };
+  const ascSign = hint?.ascSign;
   const center = birth.timeKnown ? birth.hour * 60 + birth.minute : win ? Math.round((win.from + win.to) / 2) : 12 * 60;
   const span = birth.timeKnown ? 120 : win ? Math.ceil((win.to - win.from) / 2) : 720;
   const step = birth.timeKnown ? 3 : win ? 3 : 5;
@@ -142,6 +148,7 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
   const mkCand = (m: number): Cand | null => {
     const c = computeChart({ ...birth, hour: Math.floor(m / 60), minute: m % 60, timeKnown: true }, opts);
     if (c.asc === null || c.mc === null || c.cusps.length < 12) return null;
+    if (ascSign !== undefined && Math.floor(c.asc / 30) !== ascSign) return null;
     const natal: Record<string, number> = {};
     for (const p of PLANETS) natal[p] = c.positions[p].lon;
     const cu = c.cusps;
@@ -152,7 +159,7 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
     const c = mkCand(mins[i]); if (c) cands.push(c);
     if (i % 30 === 29) { onProgress?.((i / mins.length) * 0.5); await pause(); }
   }
-  if (!cands.length) return empty;
+  if (!cands.length) return { ...empty, noSign: ascSign !== undefined, clusters };
 
   // 2) Kontrol grubu: aynı olay türleri, gerçek olayların yaşandığı dönemden rastgele tarihler
   const ts = evs.map(x => x.t.getTime());
@@ -175,7 +182,7 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
   const tests = [...Array(TEST_SETS)].map(() => types.map((_, k) => pickFrom(k, poolB, poolBx)));
 
   // 3) Puanlar: gerçek olaylar ve her kontrol grubu için, her aday saatte
-  const score = (c: Cand, ds: DateData[]) => ds.reduce((s, d, k) => s + eventScore(c, types[k], d), 0);
+  const score = (c: Cand, ds: DateData[]) => ds.reduce((s, d, k) => s + wts[k] * eventScore(c, types[k], d), 0);
   let realS = cands.map(c => score(c, real));
   let nullS = cands.map(c => sets.map(ds => score(c, ds)));
   const stats = (r: number[]) => { const mu = r.reduce((a, b) => a + b, 0) / r.length; return { mu, sd: Math.max(0.8, Math.sqrt(r.reduce((a, b) => a + (b - mu) ** 2, 0) / r.length)) }; };
@@ -195,12 +202,16 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
     realS.push(rs); nullS.push(ns); st.push(stt); z.push((rs - stt.mu) / stt.sd);
   }
   const mu = st.map(x => x.mu), sd = st.map(x => x.sd);
+  // Kayıtlı saat çoğu zaman 15–30 dakika içinde doğrudur: ±15 dk cezasız, ötesinde yumuşak artan ceza (60 dk'da 0,3; 100 dk'da ~1 sapma).
+  // Zayıf bir tesadüf saati kaydıramaz, güçlü kanıt yine de kaydırabilir.
+  const pen = (m: number) => (birth.timeKnown ? 0.3 * Math.max(0, (Math.abs(m - center) - 15) / 45) ** 2 : 0);
+  z = z.map((v, i) => v - pen(cands[i].m));
   onProgress?.(0.95);
 
   // 4) Anlamlılık: rastgele tarihlerle elde edilen "en iyi aday" puanlarının dağılımı
   const bestZ = Math.max(...z);
   // Ortalamayı hesaplarken kullanılmamış tarihlerle: gerçek olaylarla aynı koşulda karşılaştırılır
-  const nullBest = tests.map(ds => Math.max(...cands.map((c, i) => (score(c, ds) - mu[i]) / sd[i])));
+  const nullBest = tests.map(ds => Math.max(...cands.map((c, i) => (score(c, ds) - mu[i]) / sd[i] - pen(c.m))));
   const p = (nullBest.filter(x => x >= bestZ).length + 1) / (TEST_SETS + 1);
 
   // 5) Birbirine 12 dakikadan yakın olmayan en iyi üç aday
@@ -230,5 +241,5 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
   const far = cands.map((c, i) => ({ m: c.m, z: z[i] })).filter(x => Math.abs(x.m - cands[pick[0]].m) >= 30).reduce((a, x) => Math.max(a, x.z), -Infinity);
   const margin30 = (bestZ - far) / Math.max(0.01, Math.abs(bestZ));
   const diag = { p, margin, margin30, explained, n: real.length, bestZ };
-  return { diag, list, used: evs.length, confident: p <= P_OK && bestZ > 0 && margin >= (apx.some(Boolean) ? 0.3 : MARGIN) && explained >= Math.ceil(real.length / 2), p, range: [rLo, rHi] };
+  return { clusters, diag, list, used: evs.length, confident: p <= P_OK && bestZ > 0 && margin >= (apx.some(Boolean) ? 0.3 : MARGIN) && explained >= Math.ceil(real.length / 2), p, range: [rLo, rHi] };
 }
