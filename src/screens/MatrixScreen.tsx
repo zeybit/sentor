@@ -469,8 +469,8 @@ export default function MatrixScreen() {
   const mb = partner ? destinyMatrix(partner.birth.day, partner.birth.month, partner.birth.year) : null;
   const pn = person.name || tx('Sen', 'You', lang), qn = partner?.name || tx('Partner', 'Partner', lang);
   const cins = ma && mb ? coupleInsights(ma as any, mb as any, m as any, pn, qn) : [];
-  const ct = COUPLE_TRUTH[m.E], ctl = COUPLE_TRUTH[m.love], ctd = COUPLE_TRUTH[m.D];
-  const coupleTruthsView = partner && ct && ctl && ctd ? (
+  const cte = COUPLE_TRUTH[m.E], ctl = COUPLE_TRUTH[m.love], ctd = COUPLE_TRUTH[m.D];
+  const coupleTruthsView = partner && cte && ctl && ctd ? (
     <View>
       <P full style={{ maxWidth: 660, marginBottom: 6 }}>{tx('Burada ilişkinizi güzelleyen yorumlar yok. Önce ikinizin kendi matrislerinin birbirine göre durumundan çıkan, sadece size ait okumalar geliyor; sonra ilişkinizin kimsenin yüzünüze söylemediği tarafı.', 'No flattering readings here. First, readings that come from how your two personal matrices relate; then the side of your relationship nobody says out loud.', lang)}</P>
       {cins.length ? <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 14, marginBottom: 10 }}>{tx('Sadece size özel', 'Only about you two', lang)}</Text> : null}
@@ -483,9 +483,9 @@ export default function MatrixScreen() {
       ))}
       <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 14, marginBottom: 10 }}>{tx('İlişkinizin acı gerçekleri', 'The hard truths of your relationship', lang)}</Text>
       {([
-        [tx('Kimsenin söylemediği', 'What nobody says', lang), m.E, [ct.truth], true],
-        [tx('İlişkinizin seyri', 'How your relationship unfolds', lang), m.E, [ct.pattern], false],
-        [tx('Güç dengesi', 'The balance of power', lang), m.E, [ct.power], false],
+        [tx('Kimsenin söylemediği', 'What nobody says', lang), m.E, [cte.truth], true],
+        [tx('İlişkinizin seyri', 'How your relationship unfolds', lang), m.E, [cte.pattern], false],
+        [tx('Güç dengesi', 'The balance of power', lang), m.E, [cte.power], false],
         ...(m.love !== m.E ? [[tx('Aşkınızın acı gerçeği', 'The hard truth of your love', lang), m.love, [ctl.truth], false]] : []),
         [tx('Biterse neden biter', 'If it ends, why', lang), m.D, [ctd.end], false],
       ] as [string, number, { tr: string; en: string }[], boolean][]).map(([label, n, texts, voice], i) => (
