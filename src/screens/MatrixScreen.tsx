@@ -143,7 +143,7 @@ export default function MatrixScreen() {
       {items.map((x, i) => (
         <View key={i} style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
           <Text style={{ fontFamily: F.serifBold, fontWeight: '700', fontSize: 15, color: C.gold, width: 16 }}>{i + 1}</Text>
-          <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 15.5, lineHeight: 23, color: C.ink }}>{x[lang]}</Text>
+          <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 15.5, lineHeight: 23, color: C.ink }}>{x[lang].replace(/\.$/, '')}</Text>
         </View>
       ))}
     </View>
