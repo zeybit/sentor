@@ -20,6 +20,7 @@ import { C, F } from '../theme';
 import { TarotCard, TAROT_CREDIT } from '../ui/TarotCard';
 import { ShareToggle, safeName } from '../ui/ShareImage';
 import { matrixSvg, matrixSummarySvg } from '../content/shareCards';
+import { CHAKRA_INFO, chakraArc } from '../content/chakra';
 
 type Lang = 'tr' | 'en';
 const tx = (tr: string, en: string, lang: Lang) => (lang === 'tr' ? tr : en);
@@ -96,6 +97,7 @@ export default function MatrixScreen() {
   const [view, setView] = useState<View_>('reading');
   const [topic, setTopic] = useState<string | null>(null);
   const [relType, setRelType] = useState<RelType>('love');
+  const [openCh, setOpenCh] = useState<string | null>(null);
   const person = people.find(p => p.id === pid) ?? profile!;
   const partner = people.find(p => p.id === pair) ?? null;
   const m = useMemo(() => {
@@ -551,15 +553,51 @@ export default function MatrixScreen() {
         <Text style={[st.sub, { flex: 1 }]}>{tx('Çakra', 'Chakra', lang)}</Text>
         {[tx('Fizik', 'Body', lang), tx('Enerji', 'Energy', lang), tx('Duygu', 'Emotion', lang)].map(h => <Text key={h} style={[st.sub, { width: 64, textAlign: 'center' }]}>{h}</Text>)}
       </View>
-      {hm.rows.map(r => (
-        <View key={r.chakra} style={{ flexDirection: 'row', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.line, alignItems: 'center' }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontFamily: F.sansMed, fontSize: 15, color: C.ink }}>{CHAKRA[r.chakra].name[lang]}</Text>
-            <Text style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>{CHAKRA[r.chakra].area[lang]}</Text>
+      <Text style={{ fontFamily: F.sans, fontSize: 13.5, color: C.sub, marginTop: 8 }}>{tx('Yorumunu okumak için bir merkeze dokun.', 'Tap a centre to read its interpretation.', lang)}</Text>
+      {hm.rows.map(r => {
+        const open = openCh === r.chakra, info = CHAKRA_INFO[r.chakra];
+        const parts: [string, number, 'phys' | 'mind' | 'feel'][] = [[tx('Fizik', 'Body', lang), r.physics, 'phys'], [tx('Enerji', 'Energy', lang), r.energy, 'mind'], [tx('Duygu', 'Emotion', lang), r.emotions, 'feel']];
+        const lbl = { fontFamily: F.sansBold, fontWeight: '700' as const, fontSize: 13, color: C.gold, letterSpacing: 0.3, marginTop: 12 };
+        const txt = { fontFamily: F.sans, fontSize: 15.5, lineHeight: 24, color: C.ink, marginTop: 3 };
+        return (
+          <View key={r.chakra} style={{ borderBottomWidth: 1, borderBottomColor: C.line }}>
+            <Pressable onPress={() => setOpenCh(open ? null : r.chakra)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', paddingVertical: 10, alignItems: 'center' }}>
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: F.sansMed, fontSize: 15, color: C.ink }}>{CHAKRA[r.chakra].name[lang]} <Text style={{ color: C.sub, fontSize: 13 }}>{open ? '▴' : '▾'}</Text></Text>
+                <Text style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>{CHAKRA[r.chakra].area[lang]}</Text>
+              </View>
+              {[r.physics, r.energy, r.emotions].map((n, i) => <Text key={i} style={{ width: 64, textAlign: 'center', fontFamily: F.serifBold, fontWeight: '700', fontSize: 18, color: C.ink }}>{n}</Text>)}
+            </Pressable>
+            {open && info ? (
+              <View style={{ paddingBottom: 16, paddingHorizontal: 2, maxWidth: 660 }}>
+                <Text style={txt}>{partner ? info.couple[lang] : info.role[lang]}</Text>
+                {!partner ? <Text style={{ fontFamily: F.sans, fontSize: 13.5, lineHeight: 20, color: C.sub, marginTop: 4 }}>{info.body[lang]}</Text> : null}
+                {parts.map(([h, n, f]) => {
+                  const a = chakraArc(r.chakra, n);
+                  if (!a) return null;
+                  return (
+                    <View key={f}>
+                      <Text style={lbl}>{h.toLocaleUpperCase(lang === 'tr' ? 'tr' : 'en')} · {an(n)}</Text>
+                      <Text style={txt}>{partner ? a.feel[lang] : a[f][lang]}</Text>
+                    </View>
+                  );
+                })}
+                {!partner ? (() => {
+                  const a = chakraArc(r.chakra, r.emotions);
+                  return a ? (
+                    <View style={{ marginTop: 14, padding: 12, borderRadius: 10, backgroundColor: C.goldSoft }}>
+                      <Text style={{ ...lbl, marginTop: 0, color: C.fire }}>{tx('TIKANDIĞINDA', 'WHEN IT’S BLOCKED', lang)}</Text>
+                      <Text style={txt}>{a.block[lang]} {info.imbalance[lang]}</Text>
+                      <Text style={{ ...lbl, color: C.ink }}>{tx('DENE', 'TRY', lang)}</Text>
+                      <Text style={txt}>{a.fix[lang]}</Text>
+                    </View>
+                  ) : null;
+                })() : null}
+              </View>
+            ) : null}
           </View>
-          {[r.physics, r.energy, r.emotions].map((n, i) => <Text key={i} style={{ width: 64, textAlign: 'center', fontFamily: F.serifBold, fontWeight: '700', fontSize: 18, color: C.ink }}>{n}</Text>)}
-        </View>
-      ))}
+        );
+      })}
       <View style={{ flexDirection: 'row', paddingVertical: 10, alignItems: 'center' }}>
         <Text style={{ flex: 1, fontFamily: F.sansBold, fontWeight: '700', fontSize: 15, color: C.ink }}>{tx('Toplam', 'Total', lang)}</Text>
         {[hm.total.physics, hm.total.energy, hm.total.emotions].map((n, i) => <Text key={i} style={{ width: 64, textAlign: 'center', fontFamily: F.serifBold, fontWeight: '700', fontSize: 18, color: C.gold }}>{n}</Text>)}
