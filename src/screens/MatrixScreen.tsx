@@ -7,6 +7,7 @@ import { COUPLE, COUPLE_INTRO, COUPLE_POS, buildCouple } from '../content/couple
 import { ARCANA, POS, CHAKRA, MxPos, mxStory, SECTION_INTRO, ADVICE, EXPLAIN } from '../content/arcana';
 import { DEEP, deepMain, COUPLE_DEEP } from '../content/deep';
 import { TRUTH, matrixInsights } from '../content/matrixInsights';
+import { COUPLE_TRUTH, coupleInsights } from '../content/coupleInsights';
 import { HubItem, TodayHub } from '../ui/Cosmic';
 import { LOVE_EX } from '../content/loveExamples';
 import { genderReading } from '../content/coupleGender';
@@ -193,7 +194,7 @@ export default function MatrixScreen() {
   };
   const Item = DeepItem;
   /** Uyum kartı: mevcut metin + gündelik hayat, tipik çatışma, onarma ve ortak adımlar (enerji ilk kez çıktığında) */
-  const CoupleItem = ({ n, label, title, text, repeat }: { n: number; label: string; title: React.ReactNode; text: string; repeat?: boolean }) => {
+  const CoupleItem = ({ n, label, title, text, repeat, truth }: { n: number; label: string; title: React.ReactNode; text: string; repeat?: boolean; truth?: { tr: string; en: string } }) => {
     const cd = repeat ? null : COUPLE_DEEP[n];
     const Sec = ({ h, body, color }: { h: string; body: string; color: string }) => (
       <View style={{ marginTop: 12 }}>
@@ -207,6 +208,12 @@ export default function MatrixScreen() {
         <View style={{ flex: 1, maxWidth: 640 }}>
           <Text style={{ fontFamily: F.sansMed, fontSize: 13, color: C.gold, marginBottom: 2 }}>{label}</Text>
           <H3 style={{ fontSize: 22, lineHeight: 28 }}>{title}</H3>
+          {truth ? (
+            <View style={{ marginTop: 10, paddingVertical: 10, paddingHorizontal: 14, borderLeftWidth: 3, borderLeftColor: C.danger, backgroundColor: 'rgba(242,138,138,0.07)', borderRadius: 10 }}>
+              <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 13, color: C.danger, marginBottom: 4 }}>{tx('Acı gerçek', 'Hard truth', lang)}</Text>
+              <Text style={{ fontFamily: F.sans, fontSize: 16, lineHeight: 26, color: C.ink }}>{truth[lang]}</Text>
+            </View>
+          ) : null}
           <Text style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, marginTop: 6 }}>{text}</Text>
           {cd ? (
             <>
@@ -458,6 +465,39 @@ export default function MatrixScreen() {
       <Sub style={{ marginTop: 6 }}>{tx('Bunlar kader değil, eğilim. Bir kalıbı adıyla görmek, onu değiştirmenin ilk adımıdır.', 'These are tendencies, not fate. Seeing a pattern by name is the first step to changing it.', lang)}</Sub>
     </View>
   ) : null;
+  const ma = partner ? destinyMatrix(person.birth.day, person.birth.month, person.birth.year) : null;
+  const mb = partner ? destinyMatrix(partner.birth.day, partner.birth.month, partner.birth.year) : null;
+  const pn = person.name || tx('Sen', 'You', lang), qn = partner?.name || tx('Partner', 'Partner', lang);
+  const cins = ma && mb ? coupleInsights(ma as any, mb as any, m as any, pn, qn) : [];
+  const ct = COUPLE_TRUTH[m.E], ctl = COUPLE_TRUTH[m.love], ctd = COUPLE_TRUTH[m.D];
+  const coupleTruthsView = partner && ct && ctl && ctd ? (
+    <View>
+      <P full style={{ maxWidth: 660, marginBottom: 6 }}>{tx('Burada ilişkinizi güzelleyen yorumlar yok. Önce ikinizin kendi matrislerinin birbirine göre durumundan çıkan, sadece size ait okumalar geliyor; sonra ilişkinizin kimsenin yüzünüze söylemediği tarafı.', 'No flattering readings here. First, readings that come from how your two personal matrices relate; then the side of your relationship nobody says out loud.', lang)}</P>
+      {cins.length ? <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 14, marginBottom: 10 }}>{tx('Sadece size özel', 'Only about you two', lang)}</Text> : null}
+      {cins.map((x, i) => (
+        <View key={i} style={[st.panel, { marginBottom: 14 }]}>
+          <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.2, color: C.gold, textTransform: 'uppercase' }}>{x.tech[lang]}</Text>
+          <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink, marginTop: 4, marginBottom: 6 }}>{x.title[lang]}</Text>
+          <Text style={{ fontFamily: F.sans, fontSize: 16.5, lineHeight: 27, color: C.ink }}>{x.text[lang]}</Text>
+        </View>
+      ))}
+      <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 14, marginBottom: 10 }}>{tx('İlişkinizin acı gerçekleri', 'The hard truths of your relationship', lang)}</Text>
+      {([
+        [tx('Kimsenin söylemediği', 'What nobody says', lang), m.E, [ct.truth], true],
+        [tx('İlişkinizin seyri', 'How your relationship unfolds', lang), m.E, [ct.pattern], false],
+        [tx('Güç dengesi', 'The balance of power', lang), m.E, [ct.power], false],
+        ...(m.love !== m.E ? [[tx('Aşkınızın acı gerçeği', 'The hard truth of your love', lang), m.love, [ctl.truth], false]] : []),
+        [tx('Biterse neden biter', 'If it ends, why', lang), m.D, [ctd.end], false],
+      ] as [string, number, { tr: string; en: string }[], boolean][]).map(([label, n, texts, voice], i) => (
+        <View key={i} style={[st.panel, { marginBottom: 14, borderLeftWidth: 3, borderLeftColor: C.danger }]}>
+          <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.2, color: C.sub, textTransform: 'uppercase' }}>{label} · {an(n)}</Text>
+          {texts.map((x, j) => <Text key={j} style={{ fontFamily: F.sans, fontSize: 16.5, lineHeight: 27, color: C.ink, marginTop: 6 }}>{x[lang]}</Text>)}
+          {voice ? <Text style={{ fontFamily: F.serif, fontStyle: 'italic', fontSize: 15.5, color: C.sub, marginTop: 8 }}>{tx('İlişkinizin söylenmeyen cümlesi', 'Your relationship’s unspoken sentence', lang)}: “{COUPLE_TRUTH[n].voice[lang]}”</Text> : null}
+        </View>
+      ))}
+      <Sub style={{ marginTop: 6 }}>{tx('Bunlar kader değil, eğilim. Bir kalıbı birlikte adıyla görmek, onu değiştirmenin ilk adımıdır.', 'These are tendencies, not fate. Naming a pattern together is the first step to changing it.', lang)}</Sub>
+    </View>
+  ) : null;
   const genderView = gr ? (
     <View>
       <P full style={{ maxWidth: 660, marginBottom: 16 }}>{tx('Aynı ilişki iki taraf için farklı yaşanır. Burada her kişinin kendi matrisindeki aşk noktası okunur: ilişkide nasıl biri olduğu, partnerinden ne beklediği ve hangi sorunu yaşatabileceği. Ardından bu ikisinin birleştiği yerde neler yaşanabileceği anlatılır.', 'The same relationship is lived differently by each side. Here each person’s own love point is read: who they are in a relationship, what they expect, and what trouble they may cause. Then what can happen where the two meet.', lang)}</P>
@@ -494,7 +534,7 @@ export default function MatrixScreen() {
         <Section key={sec.title.tr} title={sec.title[lang]}>
           {sec.title.tr === 'İlişkinin karmik düğümü' ? <Text style={{ fontFamily: F.serif, fontSize: 34, color: C.danger, marginBottom: 8 }}>{m.tail[2]}-{m.tail[1]}-{m.tail[0]}</Text> : null}
           {sec.items.map(it => (
-            <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={<>{an(it.n)}{it.repeat ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{tx('  · tekrar eden enerji', '  · repeated energy', lang)}</Text> : null}</>} text={it.text[lang]} repeat={it.repeat} />
+            <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={<>{an(it.n)}{it.repeat ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{tx('  · tekrar eden enerji', '  · repeated energy', lang)}</Text> : null}</>} text={it.text[lang]} repeat={it.repeat} truth={relType === 'love' && !it.repeat && (it.pos === 'E' || it.pos === 'love') ? COUPLE_TRUTH[it.n]?.truth : undefined} />
           ))}
         </Section>
       ))}
@@ -593,10 +633,11 @@ export default function MatrixScreen() {
       ) : null}
       {(() => {
         const items: HubItem[] = partner && cr ? [
+          ...(coupleTruthsView ? [{ key: 'ctruths', glyph: '⚑', title: tx('Acı gerçekler', 'Hard truths', lang), teaser: tx('İlişkinizin söylenmeyen tarafı', 'The unspoken side of your bond', lang), body: coupleTruthsView }] : []),
           ...(cr.summary ? [{ key: 'theme', glyph: '✦', title: tx('İlişkinizin ana teması', 'Your main theme', lang), teaser: tx('İkinizin ortak enerjisi', 'Your shared energy', lang), body: <P full style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, maxWidth: 660 }}>{cr.summary[lang]}</P> }] : []),
           ...(gr ? [{ key: 'gender', glyph: '⚤', title: gr.title[lang], teaser: tx('İlişki nasıl olur, ne sorun yaşanır', 'How it goes, what goes wrong', lang), body: genderView }] : []),
           ...cr.sections.map((sec, k) => ({ key: 'c' + k, glyph: ['◇', '♡', '◎', '⟡', '☊', '✧'][k % 6], title: sec.title[lang], teaser: sec.items.map(it => an(it.n)).slice(0, 2).join(' · '),
-            body: <View>{sec.title.tr === 'İlişkinin karmik düğümü' ? <Text style={{ fontFamily: F.serif, fontSize: 34, color: C.danger, marginBottom: 8 }}>{m.tail[2]}-{m.tail[1]}-{m.tail[0]}</Text> : null}{sec.items.map(it => <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={<>{an(it.n)}{it.repeat ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{tx('  · tekrar eden enerji', '  · repeated energy', lang)}</Text> : null}</>} text={it.text[lang]} repeat={it.repeat} />)}</View> })),
+            body: <View>{sec.title.tr === 'İlişkinin karmik düğümü' ? <Text style={{ fontFamily: F.serif, fontSize: 34, color: C.danger, marginBottom: 8 }}>{m.tail[2]}-{m.tail[1]}-{m.tail[0]}</Text> : null}{sec.items.map(it => <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={<>{an(it.n)}{it.repeat ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{tx('  · tekrar eden enerji', '  · repeated energy', lang)}</Text> : null}</>} text={it.text[lang]} repeat={it.repeat} truth={relType === 'love' && !it.repeat && (it.pos === 'E' || it.pos === 'love') ? COUPLE_TRUTH[it.n]?.truth : undefined} />)}</View> })),
           { key: 'families', glyph: '⌂', title: tx('Ailelerinizin etkisi', 'Your families’ influence', lang), teaser: tx('Soyların ilişkiye kattıkları', 'What your lineages bring', lang), body: <P full style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, maxWidth: 660 }}>{cr.families[lang]}</P> },
           { key: 'health', glyph: '⚘', title: tx('Enerji haritası', 'Energy map', lang), teaser: tx('İlişkinin duygusal dengesi', 'The emotional balance of the bond', lang), body: health },
           { key: 'info', glyph: 'i', title: tx('Matris nedir?', 'What is the matrix?', lang), teaser: tx('Nasıl okunur, ne anlatır', 'How to read it', lang), body: info },
@@ -621,7 +662,7 @@ export default function MatrixScreen() {
           items.splice(0, items.length,
             { key: 'type', glyph: relType === 'friend' ? '✧' : relType === 'business' ? '◈' : '⌂', title: RT[relType], teaser: tr2.items.map(it => an(it.n)).slice(0, 2).join(' · '), body: typeView },
             ...extra.map((sec, k) => ({ key: 'x' + k, glyph: ['☊', '◎'][k % 2], title: sec.title[lang].replace('İlişkinin', 'Bağın').replace('Bu ilişkinin', 'Bu bağın'), teaser: sec.items.map(it => an(it.n)).slice(0, 2).join(' · '),
-              body: <View>{sec.items.map(it => <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={an(it.n)} text={it.text[lang]} repeat={it.repeat} />)}</View> })),
+              body: <View>{sec.items.map(it => <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={an(it.n)} text={it.text[lang]} repeat={it.repeat} truth={relType === 'love' && !it.repeat && (it.pos === 'E' || it.pos === 'love') ? COUPLE_TRUTH[it.n]?.truth : undefined} />)}</View> })),
             ...items.filter(x => keep.includes(x.key)));
         }
         const hub = <>

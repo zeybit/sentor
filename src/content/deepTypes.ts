@@ -64,3 +64,17 @@ export interface Truth {
   /** Para: paranın tam olarak nereden kaçtığı / kendi kendini sabote etme biçimi; 2 cümle */
   truthMoney: L;
 }
+
+/** Uyum matrisi: ilişkinin "acı gerçekleri" ("siz" dili; "biriniz / diğeriniz") */
+export interface CoupleTruth {
+  /** İlişkinin ortak, söylenmeyen cümlesi; tırnaksız, 4–9 kelime ("Konuşursak her şey bozulur") */
+  voice: L;
+  /** Bu ilişki hakkında kimsenin yüzünüze söylemediği gerçek; 2 cümle, kalıbın kendiliğinden geçmediğini söyler */
+  truth: L;
+  /** İlişkinin zaman çizelgesi: İlk aylar → bir yıl dolmadan → kriz anı; 2–3 cümle, somut davranışlarla */
+  pattern: L;
+  /** Güç dengesi: biriniz ne yapar, diğeriniz ne yapar; kim daha çok verir, kim önce geri çekilir; 2 cümle */
+  power: L;
+  /** Bu ilişki biterse en olası nedeni; 2 cümle, dürüst ama kaderci değil */
+  end: L;
+}
