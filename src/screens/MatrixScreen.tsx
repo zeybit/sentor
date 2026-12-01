@@ -1,10 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { useStore } from '../store';
 import { destinyMatrix, compatMatrix, healthMap, ageMap, Matrix } from '../engine/matrix';
 import { COUPLE, COUPLE_INTRO, COUPLE_POS, buildCouple } from '../content/coupleArcana';
-import { ARCANA, POS, CHAKRA, MxPos, mxStory, SECTION_INTRO, ADVICE } from '../content/arcana';
+import { ARCANA, POS, CHAKRA, MxPos, mxStory, SECTION_INTRO, ADVICE, EXPLAIN } from '../content/arcana';
+import { DEEP, deepMain, COUPLE_DEEP } from '../content/deep';
 import { HubItem, TodayHub } from '../ui/Cosmic';
 import { LOVE_EX } from '../content/loveExamples';
 import { genderReading } from '../content/coupleGender';
@@ -122,9 +123,90 @@ export default function MatrixScreen() {
       </View>
     </View>
   );
-  const Item = ({ pos, n, label, explain }: { pos: MxPos; n: number; label?: string; explain?: boolean }) => (
-    <CardRow n={n} label={label ?? POS[pos].title[lang]} title={an(n)}>{mxStory(pos, n, { explain })[lang]}</CardRow>
+  /** Madde etiketleri (artı / eksi) */
+  const Tags = ({ items, color, title }: { items: { tr: string; en: string }[]; color: string; title: string }) => (
+    <View style={{ marginTop: 10 }}>
+      <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 13, color, marginBottom: 6 }}>{title}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        {items.map((x, i) => (
+          <View key={i} style={{ borderWidth: 1, borderColor: color, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10 }}>
+            <Text style={{ fontFamily: F.sans, fontSize: 13.5, color: C.ink }}>{x[lang]}</Text>
+          </View>
+        ))}
+      </View>
+    </View>
   );
+  /** Numaralı somut adımlar */
+  const Steps = ({ items, title }: { items: { tr: string; en: string }[]; title: string }) => (
+    <View style={{ marginTop: 12 }}>
+      <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 13, color: C.gold, marginBottom: 4 }}>{title}</Text>
+      {items.map((x, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 8, marginTop: 4 }}>
+          <Text style={{ fontFamily: F.serifBold, fontWeight: '700', fontSize: 15, color: C.gold, width: 16 }}>{i + 1}</Text>
+          <Text style={{ flex: 1, fontFamily: F.sans, fontSize: 15.5, lineHeight: 23, color: C.ink }}>{x[lang]}</Text>
+        </View>
+      ))}
+    </View>
+  );
+  /** Ayrıntılı konum kartı: ne anlatır, sendeki anlamı, artı/eksi, adımlar, enerjinin özü */
+  const DeepItem = ({ pos, n, label, explain }: { pos: MxPos; n: number; label?: string; explain?: boolean }) => {
+    const [more, setMore] = useState(false);
+    const d = DEEP[n], main = deepMain(pos, n), a = ARCANA[n];
+    if (!d || !main) return <CardRow n={n} label={label ?? POS[pos].title[lang]} title={an(n)}>{mxStory(pos, n, { explain })[lang]}</CardRow>;
+    const intro = explain === false ? null : (EXPLAIN[pos] ?? POS[pos]?.what);
+    return (
+      <View style={{ flexDirection: 'row', gap: 16, marginBottom: 30, alignItems: 'flex-start' }}>
+        <TarotCard n={n} w={narrowCard ? 58 : 76} name={a.name[lang]} />
+        <View style={{ flex: 1, maxWidth: 640 }}>
+          <Text style={{ fontFamily: F.sansMed, fontSize: 13, color: C.gold, marginBottom: 2 }}>{label ?? POS[pos].title[lang]}</Text>
+          <H3 style={{ fontSize: 22, lineHeight: 28 }}>{an(n)} <Text style={{ fontFamily: F.sans, fontSize: 14, color: C.sub }}>· {a.key[lang]}</Text></H3>
+          {intro ? <Text style={{ fontFamily: F.sans, fontSize: 14.5, lineHeight: 22, color: C.sub, marginTop: 6 }}>{intro[lang]}</Text> : null}
+          <Text style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, marginTop: 8 }}>{main[lang]}</Text>
+          <Tags items={d.plusList} color={C.earth} title={tx('Dengede olduğunda', 'When in balance', lang)} />
+          <Tags items={d.minusList} color={C.danger} title={tx('Dengesizlikte', 'Out of balance', lang)} />
+          <Steps items={d.steps} title={tx('Ne yapabilirsin?', 'What can you do?', lang)} />
+          <Pressable onPress={() => setMore(v => !v)} accessibilityRole="button" accessibilityState={{ expanded: more }} style={{ marginTop: 12, alignSelf: 'flex-start' }}>
+            <Text style={{ fontFamily: F.sansMed, fontSize: 14, color: C.gold }}>{more ? tx('▴ Daha az', '▴ Less', lang) : tx(`▾ ${a.name.tr} enerjisi hakkında`, `▾ About the ${a.name.en} energy`, lang)}</Text>
+          </Pressable>
+          {more ? (
+            <View style={{ marginTop: 6 }}>
+              <Text style={{ fontFamily: F.sans, fontSize: 15.5, lineHeight: 25, color: C.ink }}>{d.essence[lang]}</Text>
+              <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 21, color: C.sub, marginTop: 8 }}>{d.body[lang]}</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
+    );
+  };
+  const Item = DeepItem;
+  /** Uyum kartı: mevcut metin + gündelik hayat, tipik çatışma, onarma ve ortak adımlar (enerji ilk kez çıktığında) */
+  const CoupleItem = ({ n, label, title, text, repeat }: { n: number; label: string; title: React.ReactNode; text: string; repeat?: boolean }) => {
+    const cd = repeat ? null : COUPLE_DEEP[n];
+    const Sec = ({ h, body, color }: { h: string; body: string; color: string }) => (
+      <View style={{ marginTop: 12 }}>
+        <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 13.5, color }}>{h}</Text>
+        <Text style={{ fontFamily: F.sans, fontSize: 15.5, lineHeight: 24, color: C.ink, marginTop: 2 }}>{body}</Text>
+      </View>
+    );
+    return (
+      <View style={{ flexDirection: 'row', gap: 16, marginBottom: 30, alignItems: 'flex-start' }}>
+        <TarotCard n={n} w={narrowCard ? 58 : 76} name={ARCANA[n].name[lang]} />
+        <View style={{ flex: 1, maxWidth: 640 }}>
+          <Text style={{ fontFamily: F.sansMed, fontSize: 13, color: C.gold, marginBottom: 2 }}>{label}</Text>
+          <H3 style={{ fontSize: 22, lineHeight: 28 }}>{title}</H3>
+          <Text style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, marginTop: 6 }}>{text}</Text>
+          {cd ? (
+            <>
+              <Sec h={tx('Gündelik hayatta', 'In everyday life', lang)} body={cd.daily[lang]} color={C.gold} />
+              <Sec h={tx('Tipik çatışma', 'Typical conflict', lang)} body={cd.conflict[lang]} color={C.danger} />
+              <Sec h={tx('Onarmak için', 'To repair it', lang)} body={cd.repair[lang]} color={C.earth} />
+              <Steps items={cd.steps} title={tx('Birlikte ne yapabilirsiniz?', 'What can you do together?', lang)} />
+            </>
+          ) : null}
+        </View>
+      </View>
+    );
+  };
   /** Bir konumun bu kişiye ne verebileceği: konum ne anlatır, ne verebilir, örnek, dikkat */
   type Tip = { label: string; n: number; pos: MxPos; what?: string };
   const tipRows = (t: Tip) => {
@@ -237,14 +319,7 @@ export default function MatrixScreen() {
         <Section>
         <Intro k="purpose" />
         <PosTips items={(['personal', 'social', 'spiritual', 'planetary'] as MxPos[]).map(k => ({ label: POS[k].title[lang], n: (m as any)[k] as number, pos: k }))} />
-        {(['personal', 'social', 'spiritual', 'planetary'] as MxPos[]).map(k => {
-          const n = (m as any)[k] as number;
-          return (
-            <CardRow key={k} n={n} label={POS[k].title[lang]} title={an(n)}>
-              {POS[k].what[lang]} {lang === 'tr' ? `Bu dönemin enerjisi ${ARCANA[n].name.tr}: ${ARCANA[n].key.tr}.` : `This period’s energy is ${ARCANA[n].name.en}: ${ARCANA[n].key.en}.`} {ARCANA[n].plus[lang]} {ADVICE[n][lang]}
-            </CardRow>
-          );
-        })}
+        {(['personal', 'social', 'spiritual', 'planetary'] as MxPos[]).map(k => <Item key={k} pos={k} n={(m as any)[k] as number} />)}
         <Sub style={{ maxWidth: 640 }}>{lang === 'tr'
           ? `Kişisel amacın iki çizgiden doğar: gök çizgisi (${an(m.sky)}) ruhsal değerlerini, yer çizgisi (${an(m.earth)}) ise maddi becerilerini anlatır.`
           : `Your personal purpose comes from two lines: the sky line (${an(m.sky)}) for spiritual values and the earth line (${an(m.earth)}) for practical skills.`}</Sub>
@@ -263,8 +338,8 @@ export default function MatrixScreen() {
             <H3 style={{ fontSize: 22, lineHeight: 28 }}>{an(x)} {lang === 'tr' ? 've' : 'and'} {an(y)}</H3>
             <Text style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, marginTop: 6, maxWidth: 660 }}>
               {lang === 'tr'
-                ? `Bu taraftan sana iki güç geçmiş. ${ARCANA[x].name.tr}: ${lowFirstTr(ARCANA[x].plus.tr)} ${ARCANA[y].name.tr} ise şunu getirir: ${lowFirstTr(ARCANA[y].plus.tr)} Bu soyun sana bıraktığı ders ise ${ARCANA[line].name.tr} enerjisiyle ilgili: ${lowFirstTr(ARCANA[line].karma.tr.replace(/^Ders: /, ''))}`
-                : `Two strengths come to you from this side. ${ARCANA[x].name.en}: ${ARCANA[x].plus.en} ${ARCANA[y].name.en} adds this: ${ARCANA[y].plus.en} The lesson this line leaves you relates to ${ARCANA[line].name.en}: ${ARCANA[line].karma.en.replace(/^The lesson: /, '')}`}
+                ? `Bu taraftan sana iki enerji geçmiş. ${ARCANA[x].name.tr}: ${DEEP[x] ? DEEP[x].family.tr : lowFirstTr(ARCANA[x].plus.tr)} ${ARCANA[y].name.tr}: ${DEEP[y] ? DEEP[y].family.tr : lowFirstTr(ARCANA[y].plus.tr)} Bu soyun sana bıraktığı ders ise ${ARCANA[line].name.tr} enerjisiyle ilgili: ${lowFirstTr(ARCANA[line].karma.tr.replace(/^Ders: /, ''))}`
+                : `Two energies come to you from this side. ${ARCANA[x].name.en}: ${DEEP[x] ? DEEP[x].family.en : ARCANA[x].plus.en} ${ARCANA[y].name.en}: ${DEEP[y] ? DEEP[y].family.en : ARCANA[y].plus.en} The lesson this line leaves you relates to ${ARCANA[line].name.en}: ${ARCANA[line].karma.en.replace(/^The lesson: /, '')}`}
             </Text>
           </View>
         ))}
@@ -284,7 +359,7 @@ export default function MatrixScreen() {
   const typeView = tr2 ? (
     <View>
       <P full style={{ maxWidth: 660, marginBottom: 16 }}>{tr2.intro[lang]}</P>
-      {tr2.items.map((it, i) => <CardRow key={i} n={it.n} label={it.label[lang]} title={an(it.n)}>{it.text[lang]}</CardRow>)}
+      {tr2.items.map((it, i) => <CoupleItem key={i} n={it.n} label={it.label[lang]} title={an(it.n)} text={it.text[lang]} repeat={tr2.items.slice(0, i).some(x => x.n === it.n)} />)}
       <Sub style={{ marginTop: 4 }}>{tx('Kural tabanlı bir yorumdur; kesin olay değil, eğilim olarak okuyun.', 'A rule-based reading; read it as a tendency, not a certain event.', lang)}</Sub>
     </View>
   ) : null;
@@ -375,7 +450,7 @@ export default function MatrixScreen() {
         <Section key={sec.title.tr} title={sec.title[lang]}>
           {sec.title.tr === 'İlişkinin karmik düğümü' ? <Text style={{ fontFamily: F.serif, fontSize: 34, color: C.danger, marginBottom: 8 }}>{m.tail[2]}-{m.tail[1]}-{m.tail[0]}</Text> : null}
           {sec.items.map(it => (
-            <CardRow key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={<>{an(it.n)}{it.repeat ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{tx('  · tekrar eden enerji', '  · repeated energy', lang)}</Text> : null}</>}>{it.text[lang]}</CardRow>
+            <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={<>{an(it.n)}{it.repeat ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{tx('  · tekrar eden enerji', '  · repeated energy', lang)}</Text> : null}</>} text={it.text[lang]} repeat={it.repeat} />
           ))}
         </Section>
       ))}
@@ -477,7 +552,7 @@ export default function MatrixScreen() {
           ...(cr.summary ? [{ key: 'theme', glyph: '✦', title: tx('İlişkinizin ana teması', 'Your main theme', lang), teaser: tx('İkinizin ortak enerjisi', 'Your shared energy', lang), body: <P full style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, maxWidth: 660 }}>{cr.summary[lang]}</P> }] : []),
           ...(gr ? [{ key: 'gender', glyph: '⚤', title: gr.title[lang], teaser: tx('İlişki nasıl olur, ne sorun yaşanır', 'How it goes, what goes wrong', lang), body: genderView }] : []),
           ...cr.sections.map((sec, k) => ({ key: 'c' + k, glyph: ['◇', '♡', '◎', '⟡', '☊', '✧'][k % 6], title: sec.title[lang], teaser: sec.items.map(it => an(it.n)).slice(0, 2).join(' · '),
-            body: <View>{sec.title.tr === 'İlişkinin karmik düğümü' ? <Text style={{ fontFamily: F.serif, fontSize: 34, color: C.danger, marginBottom: 8 }}>{m.tail[2]}-{m.tail[1]}-{m.tail[0]}</Text> : null}{sec.items.map(it => <CardRow key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={<>{an(it.n)}{it.repeat ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{tx('  · tekrar eden enerji', '  · repeated energy', lang)}</Text> : null}</>}>{it.text[lang]}</CardRow>)}</View> })),
+            body: <View>{sec.title.tr === 'İlişkinin karmik düğümü' ? <Text style={{ fontFamily: F.serif, fontSize: 34, color: C.danger, marginBottom: 8 }}>{m.tail[2]}-{m.tail[1]}-{m.tail[0]}</Text> : null}{sec.items.map(it => <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={<>{an(it.n)}{it.repeat ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{tx('  · tekrar eden enerji', '  · repeated energy', lang)}</Text> : null}</>} text={it.text[lang]} repeat={it.repeat} />)}</View> })),
           { key: 'families', glyph: '⌂', title: tx('Ailelerinizin etkisi', 'Your families’ influence', lang), teaser: tx('Soyların ilişkiye kattıkları', 'What your lineages bring', lang), body: <P full style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, maxWidth: 660 }}>{cr.families[lang]}</P> },
           { key: 'health', glyph: '⚘', title: tx('Enerji haritası', 'Energy map', lang), teaser: tx('İlişkinin duygusal dengesi', 'The emotional balance of the bond', lang), body: health },
           { key: 'info', glyph: 'i', title: tx('Matris nedir?', 'What is the matrix?', lang), teaser: tx('Nasıl okunur, ne anlatır', 'How to read it', lang), body: info },
@@ -501,7 +576,7 @@ export default function MatrixScreen() {
           items.splice(0, items.length,
             { key: 'type', glyph: relType === 'friend' ? '✧' : relType === 'business' ? '◈' : '⌂', title: RT[relType], teaser: tr2.items.map(it => an(it.n)).slice(0, 2).join(' · '), body: typeView },
             ...extra.map((sec, k) => ({ key: 'x' + k, glyph: ['☊', '◎'][k % 2], title: sec.title[lang].replace('İlişkinin', 'Bağın').replace('Bu ilişkinin', 'Bu bağın'), teaser: sec.items.map(it => an(it.n)).slice(0, 2).join(' · '),
-              body: <View>{sec.items.map(it => <CardRow key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={an(it.n)}>{it.text[lang]}</CardRow>)}</View> })),
+              body: <View>{sec.items.map(it => <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={an(it.n)} text={it.text[lang]} repeat={it.repeat} />)}</View> })),
             ...items.filter(x => keep.includes(x.key)));
         }
         const hub = <>
