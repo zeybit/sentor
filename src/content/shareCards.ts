@@ -161,3 +161,28 @@ ${T(930, y + 50, 30, '#93A9BB', p.country, { anchor: 'end' })}`;
   }).join('');
   return frame(tx('BENİM ŞEHİRLERİM', 'MY CITIES', lang), name, rows);
 }
+
+// ---------------- Matris özeti (kişisel ya da uyum) ----------------
+export function matrixSummarySvg(m: { E: number; love: number; money: number; tail: number[] }, name: string, lang: Lang, partner?: string) {
+  const rows: { label: string; n: number; col: string }[] = partner ? [
+    { label: tx('İLİŞKİMİZİN ÖZÜ', 'THE CORE OF US', lang), n: m.E, col: '#F2B84B' },
+    { label: tx('AŞKIMIZIN DİLİ', 'OUR LOVE LANGUAGE', lang), n: m.love, col: '#F28A8A' },
+    { label: tx('ORTAK PARAMIZ', 'OUR SHARED MONEY', lang), n: m.money, col: '#9BC26B' },
+  ] : [
+    { label: tx('ÖZÜM', 'MY CORE', lang), n: m.E, col: '#F2B84B' },
+    { label: tx('AŞK NOKTAM', 'MY LOVE POINT', lang), n: m.love, col: '#F28A8A' },
+    { label: tx('PARA NOKTAM', 'MY MONEY POINT', lang), n: m.money, col: '#9BC26B' },
+  ];
+  const body = rows.map((r, i) => {
+    const y = 640 + i * 360;
+    const kw = wrap(ARCANA[r.n].key[lang], 30).slice(0, 2);
+    return `<circle cx="240" cy="${y}" r="125" fill="${r.col}" fill-opacity="0.16" stroke="${r.col}" stroke-width="4"/>
+${T(240, y + 48, 130, r.col, String(r.n), { font: SERIF })}
+${T(420, y - 60, 30, '#93A9BB', r.label, { anchor: 'start', spacing: 4 })}
+${T(420, y + 10, 66, '#E3ECF3', ARCANA[r.n].name[lang], { anchor: 'start', font: SERIF })}
+${kw.map((k, j) => T(420, y + 66 + j * 42, 32, r.col, k, { anchor: 'start' })).join('')}`;
+  }).join('');
+  const tail = `${T(540, 1700, 30, '#93A9BB', tx('KARMİK KUYRUK', 'KARMIC TAIL', lang), { spacing: 4 })}
+${T(540, 1765, 56, '#E3ECF3', `${m.tail[2]} · ${m.tail[1]} · ${m.tail[0]}`, { font: SERIF })}`;
+  return frame(partner ? tx('UYUM MATRİSİMİZ', 'OUR COMPATIBILITY MATRIX', lang) : tx('KADER MATRİSİM', 'MY DESTINY MATRIX', lang), partner ? `${name} & ${partner}` : (name || tx('Matrisim', 'My matrix', lang)), body + tail);
+}

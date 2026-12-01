@@ -8,12 +8,15 @@ import { ARCANA, POS, CHAKRA, MxPos, mxStory, SECTION_INTRO, ADVICE } from '../c
 import { HubItem, TodayHub } from '../ui/Cosmic';
 import { LOVE_EX } from '../content/loveExamples';
 import { genderReading } from '../content/coupleGender';
+import { RelType, typeReading } from '../content/relTypes';
+import { CAREER } from '../content/careers';
+import { sameAs, CelebKey } from '../content/celebrities';
 import { scrollTop } from '../nav';
 import { Chips, Expand, H1, H3, P, Section, Segmented, Sub, st, useLayout, InfoTitle } from '../ui/kit';
 import { C, F } from '../theme';
 import { TarotCard, TAROT_CREDIT } from '../ui/TarotCard';
 import { ShareToggle, safeName } from '../ui/ShareImage';
-import { matrixSvg } from '../content/shareCards';
+import { matrixSvg, matrixSummarySvg } from '../content/shareCards';
 
 type Lang = 'tr' | 'en';
 const tx = (tr: string, en: string, lang: Lang) => (lang === 'tr' ? tr : en);
@@ -89,6 +92,7 @@ export default function MatrixScreen() {
   const [pair, setPair] = useState<string>('none');
   const [view, setView] = useState<View_>('reading');
   const [topic, setTopic] = useState<string | null>(null);
+  const [relType, setRelType] = useState<RelType>('love');
   const person = people.find(p => p.id === pid) ?? profile!;
   const partner = people.find(p => p.id === pair) ?? null;
   const m = useMemo(() => {
@@ -98,6 +102,7 @@ export default function MatrixScreen() {
   }, [person, partner]);
   const hm = useMemo(() => healthMap(m), [m]);
   const buildMx = useCallback(() => matrixSvg(m, person.name, lang), [m, person, lang]);
+  const buildSum = useCallback(() => matrixSummarySvg(m as any, person.name, lang, partner?.name), [m, person, partner, lang]);
   const ages = useMemo(() => ageMap(m), [m]);
   const now = new Date();
   const age = (now.getTime() - Date.UTC(person.birth.year, person.birth.month - 1, person.birth.day)) / (365.2425 * 864e5);
@@ -184,6 +189,9 @@ export default function MatrixScreen() {
         ))}
       </View>
       {partner ? null : <Sub style={{ marginTop: 6, textAlign: 'center' }}>{tx('Dış çemberdeki küçük sayılar yaş haritasıdır; altın sayılar yaşı gösterir.', 'Small numbers on the outer ring are the age map; gold numbers mark the age.', lang)}</Sub>}
+      <View style={{ alignItems: 'center' }}>
+        <ShareToggle label={partner ? tx('Uyum özeti kartınız (hikâye boyutu)', 'Your compatibility summary card (story size)', lang) : tx('Matris özeti kartın (hikâye boyutu)', 'Your matrix summary card (story size)', lang)} build={buildSum} filename={`${partner ? 'uyum-matrisi' : 'matris-ozeti'}-${safeName(person.name)}.png`} lang={lang} />
+      </View>
     </View>
   );
 
@@ -270,6 +278,67 @@ export default function MatrixScreen() {
     { name: person.name || tx('Sen', 'You', lang), gender: person.gender, love: destinyMatrix(person.birth.day, person.birth.month, person.birth.year).love },
     { name: partner.name || tx('Partner', 'Partner', lang), gender: partner.gender, love: destinyMatrix(partner.birth.day, partner.birth.month, partner.birth.year).love },
     { A: m.A, E: m.E, D: m.D }) : null;
+  const older = partner ? (Date.UTC(person.birth.year, person.birth.month - 1, person.birth.day) <= Date.UTC(partner.birth.year, partner.birth.month - 1, partner.birth.day) ? person : partner) : null;
+  const younger = partner && older ? (older === person ? partner : person) : null;
+  const tr2 = partner && relType !== 'love' ? typeReading(relType, { E: m.E, A: m.A, D: m.D, money: m.money }, older?.name, younger?.name) : null;
+  const typeView = tr2 ? (
+    <View>
+      <P full style={{ maxWidth: 660, marginBottom: 16 }}>{tr2.intro[lang]}</P>
+      {tr2.items.map((it, i) => <CardRow key={i} n={it.n} label={it.label[lang]} title={an(it.n)}>{it.text[lang]}</CardRow>)}
+      <Sub style={{ marginTop: 4 }}>{tx('Kural tabanlı bir yorumdur; kesin olay değil, eğilim olarak okuyun.', 'A rule-based reading; read it as a tendency, not a certain event.', lang)}</Sub>
+    </View>
+  ) : null;
+  const cm = CAREER[m.money], ct = CAREER[m.B2];
+  const careerView = (
+    <View>
+      <P full style={{ maxWidth: 660, marginBottom: 16 }}>{tx('Para noktan, hangi işlerde daha kolay kazandığını ve paranın nerede tıkandığını gösterir. Yetenek noktan da doğal olarak iyi olduğun alanları ekler.', 'Your money point shows where you earn more easily and where money gets blocked. Your talent point adds the fields you are naturally good at.', lang)}</P>
+      <CardRow n={m.money} label={tx('Para noktan', 'Your money point', lang)} title={an(m.money)}>
+        <Text style={{ fontFamily: F.sansBold, fontWeight: '700', color: C.ink }}>{tx('Uygun alanlar: ', 'Fitting fields: ', lang)}</Text>{cm.fields[lang]}.
+      </CardRow>
+      {m.B2 !== m.money ? (
+        <CardRow n={m.B2} label={tx('Yetenek noktan', 'Your talent point', lang)} title={an(m.B2)}>
+          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', color: C.ink }}>{tx('Yeteneğinden gelen alanlar: ', 'Fields from your talent: ', lang)}</Text>{ct.fields[lang]}.
+        </CardRow>
+      ) : null}
+      <View style={[st.panel, { marginTop: 4, borderLeftWidth: 3, borderLeftColor: C.danger }]}>
+        <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 15, color: C.danger }}>{tx('Parayı tıkayan', 'What blocks money', lang)}</Text>
+        <P full style={{ marginTop: 4 }}>{cm.block[lang]}</P>
+      </View>
+      <View style={[st.panel, { marginTop: 12, borderLeftWidth: 3, borderLeftColor: C.earth }]}>
+        <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 15, color: C.earth }}>{tx('Parayı açan', 'What opens money', lang)}</Text>
+        <P full style={{ marginTop: 4 }}>{cm.open[lang]}</P>
+      </View>
+      <Sub style={{ marginTop: 12 }}>{tx('Kader Matrisi yorumcularının para kanalı için ortaklaştığı anlamlardan derlenmiştir; bir yön gösterir, meslek seçiminde tek ölçüt olmamalıdır.', 'Compiled from the meanings Destiny Matrix readers share for the money channel; a direction, not the only criterion for choosing a career.', lang)}</Sub>
+    </View>
+  );
+  const celebGroups: { key: CelebKey; n: number; label: string }[] = [
+    { key: 'E', n: m.E, label: tx('Öz enerjin aynı olanlar', 'Same core energy', lang) },
+    { key: 'love', n: m.love, label: tx('Aşk noktan aynı olanlar', 'Same love point', lang) },
+    { key: 'money', n: m.money, label: tx('Para noktan aynı olanlar', 'Same money point', lang) },
+  ];
+  const celebCount = celebGroups.reduce((a, g) => a + sameAs(g.key, g.n).length, 0);
+  const celebView = (
+    <View>
+      <P full style={{ maxWidth: 660, marginBottom: 16 }}>{tx('Doğum tarihi herkesçe bilinen ünlülerin matrisleri aynı yöntemle hesaplandı. Aşağıda seninle aynı enerjiyi taşıyanlar var. Aynı sayı aynı kader demek değil; o enerjiyi herkes kendi hayatında farklı ifade eder.', 'The matrices of celebrities with well-known birth dates were calculated the same way. Below are those who share your energies. The same number does not mean the same fate; everyone expresses it differently.', lang)}</P>
+      {celebGroups.map(g => {
+        const list = sameAs(g.key, g.n);
+        return (
+          <View key={g.key} style={[st.panel, { marginBottom: 14 }]}>
+            <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.2, color: C.sub, textTransform: 'uppercase' }}>{g.label}</Text>
+            <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 4, marginBottom: 8 }}>{an(g.n)}</Text>
+            {list.length ? list.map((x, i) => (
+              <View key={i} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: C.line, flexWrap: 'wrap' }}>
+                <Text style={{ fontFamily: F.sansMed, fontSize: 15.5, color: C.ink }}>{x.name}</Text>
+                <Text style={{ fontFamily: F.sans, fontSize: 13.5, color: C.sub, flex: 1 }}>{x.what[lang]}</Text>
+                <Text style={{ fontFamily: F.mono, fontSize: 12, color: C.sub }}>{String(x.d).padStart(2, '0')}.{String(x.m).padStart(2, '0')}.{x.y}</Text>
+              </View>
+            )) : <Sub>{tx('Listemizde bu enerjiyi taşıyan bir ünlü yok; bu sayı nadir görülür.', 'No one on our list carries this energy; it is a rare number.', lang)}</Sub>}
+          </View>
+        );
+      })}
+      <Sub>{tx('Doğum tarihleri kamuya açık kaynaklardan alınmıştır.', 'Birth dates are taken from public sources.', lang)}</Sub>
+    </View>
+  );
   const genderView = gr ? (
     <View>
       <P full style={{ maxWidth: 660, marginBottom: 16 }}>{tx('Aynı ilişki iki taraf için farklı yaşanır. Burada her kişinin kendi matrisindeki aşk noktası okunur: ilişkide nasıl biri olduğu, partnerinden ne beklediği ve hangi sorunu yaşatabileceği. Ardından bu ikisinin birleştiği yerde neler yaşanabileceği anlatılır.', 'The same relationship is lived differently by each side. Here each person’s own love point is read: who they are in a relationship, what they expect, and what trouble they may cause. Then what can happen where the two meet.', lang)}</P>
@@ -395,6 +464,12 @@ export default function MatrixScreen() {
           <Chips items={people.map(p => ({ key: p.id, label: p.name || p.place }))} value={person.id} onChange={v => { setPid(v); if (v === pair) setPair('none'); }} />
           <Text style={st.label}>{tx('Uyum için ikinci kişi', 'Second person for compatibility', lang)}</Text>
           <Chips items={[{ key: 'none', label: tx('Yok', 'None', lang) }, ...others.map(p => ({ key: p.id, label: p.name || p.place }))]} value={pair} onChange={v => { setPair(v); setTopic(null); }} />
+          {partner ? (
+            <>
+              <Text style={st.label}>{tx('İlişki türü', 'Type of relationship', lang)}</Text>
+              <Chips items={[{ key: 'love', label: tx('Aşk', 'Love', lang) }, { key: 'friend', label: tx('Arkadaşlık', 'Friendship', lang) }, { key: 'business', label: tx('İş ortaklığı', 'Business', lang) }, { key: 'family', label: tx('Ebeveyn–çocuk', 'Parent–child', lang) }]} value={relType} onChange={v => { setRelType(v as RelType); setTopic(null); }} />
+            </>
+          ) : null}
         </>
       ) : null}
       {(() => {
@@ -411,12 +486,24 @@ export default function MatrixScreen() {
           { key: 'tail', glyph: '∞', title: tx('Karmik kuyruğun', 'Your karmic tail', lang), teaser: `${m.tail[2]}-${m.tail[1]}-${m.tail[0]}`, body: rs.tail },
           { key: 'talent', glyph: '✧', title: tx('Yeteneklerin', 'Your talents', lang), teaser: an(m.B2), body: rs.talent },
           { key: 'lovemoney', glyph: '♡', title: tx('Aşk ve para', 'Love and money', lang), teaser: tx(`Aşk ${m.love} · Para ${m.money}`, `Love ${m.love} · Money ${m.money}`, lang), body: rs.lovemoney },
+          { key: 'career', glyph: '◈', title: tx('Meslek önerileri', 'Career suggestions', lang), teaser: cm.fields[lang].split(', ').slice(0, 3).join(', '), body: careerView },
+          { key: 'celebs', glyph: '★', title: tx('Seninle aynı enerjide ünlüler', 'Celebrities who share your energy', lang), teaser: (() => { const f = sameAs('E', m.E, 2).map(x => x.name); return f.length ? f.join(', ') : tx(`${celebCount} eşleşme`, `${celebCount} matches`, lang); })(), body: celebView },
           { key: 'purpose', glyph: '◎', title: tx('Hayat amaçların', 'Your life purposes', lang), teaser: an(m.personal), body: rs.purpose },
           { key: 'family', glyph: '⌂', title: tx('Ailenden gelenler', 'From your family', lang), teaser: tx('Anne ve baba tarafın', 'Mother’s and father’s side', lang), body: rs.family },
           { key: 'health', glyph: '⚘', title: tx('Enerji haritası', 'Energy map', lang), teaser: tx('Bedenindeki enerji merkezleri', 'The energy centres of your body', lang), body: health },
           { key: 'ages', glyph: '◷', title: tx('Yaş haritası', 'Age map', lang), teaser: tx(`Şu an: ${an(ages[curIdx].arcana)}`, `Now: ${an(ages[curIdx].arcana)}`, lang), body: agesView },
           { key: 'info', glyph: 'i', title: tx('Matris nedir?', 'What is the matrix?', lang), teaser: tx('Nasıl okunur, ne anlatır', 'How to read it', lang), body: info },
         ];
+        if (partner && relType !== 'love' && tr2) {
+          const keep = ['families', 'health', 'info'];
+          const RT = { friend: tx('Dostluğunuz', 'Your friendship', lang), business: tx('Ortaklığınız', 'Your partnership', lang), family: tx('Ebeveyn ve çocuk bağınız', 'Your parent–child bond', lang) } as const;
+          const extra = cr ? cr.sections.filter(sec => sec.title.tr === 'İlişkinin karmik düğümü' || sec.title.tr === 'Bu ilişkinin amacı') : [];
+          items.splice(0, items.length,
+            { key: 'type', glyph: relType === 'friend' ? '✧' : relType === 'business' ? '◈' : '⌂', title: RT[relType], teaser: tr2.items.map(it => an(it.n)).slice(0, 2).join(' · '), body: typeView },
+            ...extra.map((sec, k) => ({ key: 'x' + k, glyph: ['☊', '◎'][k % 2], title: sec.title[lang].replace('İlişkinin', 'Bağın').replace('Bu ilişkinin', 'Bu bağın'), teaser: sec.items.map(it => an(it.n)).slice(0, 2).join(' · '),
+              body: <View>{sec.items.map(it => <CardRow key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={an(it.n)}>{it.text[lang]}</CardRow>)}</View> })),
+            ...items.filter(x => keep.includes(x.key)));
+        }
         const hub = <>
           <TodayHub lang={lang} heading={topic ? undefined : ''} cols={2} open={topic} onOpen={k => { setTopic(k); scrollTop(); }} back={tx('Matrise dön', 'Back to the matrix', lang)} items={items} />
           {topic && topic !== 'info' && topic !== 'health' && topic !== 'ages' ? <Sub style={{ marginBottom: 20 }}>{TAROT_CREDIT[lang]}</Sub> : null}
