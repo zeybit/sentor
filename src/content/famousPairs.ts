@@ -3,6 +3,7 @@
 // İkilinin sinastri puanlarının dağılımına en yakın profil seçilir: hem düzey hem de "hangi alan güçlü, hangisi zayıf" biçimi önemlidir.
 import type { L, Lang } from './base';
 import type { Chart } from '../engine/astro';
+import { LOVE_PAIRS_2, FRIEND_PAIRS_2, CHARS_2 } from './famousPairs2';
 
 const l = (tr: string, en: string): L => ({ tr, en });
 export type Bond = 'love' | 'friend';
@@ -91,7 +92,7 @@ const POP_SD: Dims = [7.2, 8.4, 6.6, 8.4];
 export interface PairMatch { pair: FamousPair; sim: number; runner: FamousPair; shared: string | null; /** Her alan, sıradan bir çifte göre kaç sapma üstte/altta */ rel: number[] }
 
 export function famousMatch(d: Dims, bond: Bond, lang: Lang): PairMatch {
-  const list = bond === 'love' ? LOVE_PAIRS : FRIEND_PAIRS;
+  const list = bond === 'love' ? [...LOVE_PAIRS, ...LOVE_PAIRS_2] : [...FRIEND_PAIRS, ...FRIEND_PAIRS_2];
   const mean = (x: number[]) => x.reduce((a, b) => a + b, 0) / x.length;
   const mu = mean(d);
   // Sinastri puanları alanlara göre farklı eğilimlidir (çekim genelde yüksek çıkar). Bu yüzden her alan, rastgele 1.500 çiftten
@@ -171,7 +172,7 @@ export interface RoleMatch { me: Char; them: Char; meWhy: string; themWhy: strin
 
 /** İki kişiden hangisinin çiftteki hangi karaktere daha yakın olduğu (element profiline göre) */
 export function whoIsWho(pair: FamousPair, me: Chart, them: Chart, myName: string, theirName: string, lang: Lang): RoleMatch | null {
-  const cs = CHARS[pair.names];
+  const cs = CHARS[pair.names] ?? CHARS_2[pair.names];
   if (!cs) return null;
   const a = elementMix(me), b = elementMix(them);
   const d = (x: El, y: El) => Math.sqrt(x.reduce((s, v, i) => s + (v - y[i]) ** 2, 0));
