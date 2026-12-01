@@ -42,3 +42,25 @@ export interface CoupleDeep {
   /** 3 somut ortak adım (emir kipi, "-in/-ın" çoğul) */
   steps: L[];
 }
+
+/** Kişisel matris: "acı gerçekler" — dürüst, özgül, genel geçer olmayan anlatım ("sen" dili) */
+export interface Truth {
+  /** İç ses: bu enerjinin kişinin içinden geçirdiği, kendine söylediği cümle; tırnaksız, 4–9 kelime */
+  voice: L;
+  /** Görünen yüz: insanların ilk izlenimde gördüğü hâl; ad öbeği, 3–7 kelime ("güçlü, hiç yorulmayan biri") */
+  facade: L;
+  /** Gizli öz: içeride gerçekte olan; ad öbeği, 4–10 kelime ("onay almadan rahatlayamayan biri") */
+  core: L;
+  /** Kişilik (A): insanların sana söylemediği ama düşündüğü acı gerçek; 2 cümle */
+  truthA: L;
+  /** Merkez (E): konfor alanının karanlık tarafı, rahatlık sandığın ama seni durduran şey; 2 cümle */
+  truthE: L;
+  /** Karmik görev (D, kuyruk): dersin gerçek yüzü; hangi davranışla dersi tekrar tekrar kendine çağırırsın; 2 cümle */
+  truthTask: L;
+  /** Aşk: ilişkilerde tekrar eden, kişinin görmek istemediği kalıp; 2 cümle, kalıbın geçici olmadığını söyler */
+  truthLove: L;
+  /** Aşk senaryosu: tipik ilişkinin zaman çizelgesi (ilk aylar → bir yıl sonra → kriz anı); 2–3 cümle */
+  patternLove: L;
+  /** Para: paranın tam olarak nereden kaçtığı / kendi kendini sabote etme biçimi; 2 cümle */
+  truthMoney: L;
+}

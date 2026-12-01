@@ -6,6 +6,7 @@ import { destinyMatrix, compatMatrix, healthMap, ageMap, Matrix } from '../engin
 import { COUPLE, COUPLE_INTRO, COUPLE_POS, buildCouple } from '../content/coupleArcana';
 import { ARCANA, POS, CHAKRA, MxPos, mxStory, SECTION_INTRO, ADVICE, EXPLAIN } from '../content/arcana';
 import { DEEP, deepMain, COUPLE_DEEP } from '../content/deep';
+import { TRUTH, matrixInsights } from '../content/matrixInsights';
 import { HubItem, TodayHub } from '../ui/Cosmic';
 import { LOVE_EX } from '../content/loveExamples';
 import { genderReading } from '../content/coupleGender';
@@ -161,6 +162,18 @@ export default function MatrixScreen() {
           <Text style={{ fontFamily: F.sansMed, fontSize: 13, color: C.gold, marginBottom: 2 }}>{label ?? POS[pos].title[lang]}</Text>
           <H3 style={{ fontSize: 22, lineHeight: 28 }}>{an(n)} <Text style={{ fontFamily: F.sans, fontSize: 14, color: C.sub }}>· {a.key[lang]}</Text></H3>
           {intro ? <Text style={{ fontFamily: F.sans, fontSize: 14.5, lineHeight: 22, color: C.sub, marginTop: 6 }}>{intro[lang]}</Text> : null}
+          {(() => {
+            const t = TRUTH[n]; if (!t) return null;
+            const body = pos === 'A' ? [t.truthA] : pos === 'E' ? [t.truthE] : pos === 'D' || pos === 'tail' ? [t.truthTask] : pos === 'love' ? [t.truthLove, t.patternLove] : pos === 'money' ? [t.truthMoney] : null;
+            if (!body) return null;
+            return (
+              <View style={{ marginTop: 10, paddingVertical: 10, paddingHorizontal: 14, borderLeftWidth: 3, borderLeftColor: C.danger, backgroundColor: 'rgba(242,138,138,0.07)', borderRadius: 10 }}>
+                <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 13, color: C.danger, marginBottom: 4 }}>{tx('Acı gerçek', 'Hard truth', lang)}</Text>
+                {body.map((b, i) => <Text key={i} style={{ fontFamily: F.sans, fontSize: 16, lineHeight: 26, color: C.ink, marginTop: i ? 6 : 0 }}>{b[lang]}</Text>)}
+                {pos === 'love' || pos === 'E' ? <Text style={{ fontFamily: F.serif, fontStyle: 'italic', fontSize: 15, color: C.sub, marginTop: 6 }}>{tx('İç sesin', 'Your inner voice', lang)}: “{t.voice[lang]}”</Text> : null}
+              </View>
+            );
+          })()}
           <Text style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, marginTop: 8 }}>{main[lang]}</Text>
           <Tags items={d.plusList} color={C.earth} title={tx('Dengede olduğunda', 'When in balance', lang)} />
           <Tags items={d.minusList} color={C.danger} title={tx('Dengesizlikte', 'Out of balance', lang)} />
@@ -414,6 +427,37 @@ export default function MatrixScreen() {
       <Sub>{tx('Doğum tarihleri kamuya açık kaynaklardan alınmıştır.', 'Birth dates are taken from public sources.', lang)}</Sub>
     </View>
   );
+  const ins = matrixInsights(m as any, { age: ages[curIdx].age, arcana: ages[curIdx].arcana, next: ages[curIdx + 1] });
+  const TB = ({ label, n, texts, voice }: { label: string; n: number; texts: { tr: string; en: string }[]; voice?: boolean }) => {
+    const t = TRUTH[n];
+    return (
+      <View style={[st.panel, { marginBottom: 14, borderLeftWidth: 3, borderLeftColor: C.danger }]}>
+        <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.2, color: C.sub, textTransform: 'uppercase' }}>{label} · {an(n)}</Text>
+        {texts.map((x, i) => <Text key={i} style={{ fontFamily: F.sans, fontSize: 16.5, lineHeight: 27, color: C.ink, marginTop: i ? 8 : 6 }}>{x[lang]}</Text>)}
+        {voice && t ? <Text style={{ fontFamily: F.serif, fontStyle: 'italic', fontSize: 15.5, color: C.sub, marginTop: 8 }}>{tx('İç sesin', 'Your inner voice', lang)}: “{t.voice[lang]}”</Text> : null}
+      </View>
+    );
+  };
+  const truthsView = (TRUTH[m.A] && TRUTH[m.E] && TRUTH[m.love] && TRUTH[m.money] && TRUTH[m.D]) ? (
+    <View>
+      <P full style={{ maxWidth: 660, marginBottom: 6 }}>{tx('Burada yumuşatılmış yorumlar yok. Önce sayılarının birbirine göre durumundan çıkan, sadece sana ait okumalar geliyor; sonra her ana noktanın kimsenin yüzüne söylemediği tarafı.', 'No softened readings here. First, readings that come from how your own numbers relate to each other; then the side of each main point nobody says out loud.', lang)}</P>
+      {ins.length ? <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 14, marginBottom: 10 }}>{tx('Sana özel: sayılarının birbirine göre durumu', 'Just for you: how your numbers relate', lang)}</Text> : null}
+      {ins.map((x, i) => (
+        <View key={i} style={[st.panel, { marginBottom: 14 }]}>
+          <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.2, color: C.gold, textTransform: 'uppercase' }}>{x.tech[lang]}</Text>
+          <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink, marginTop: 4, marginBottom: 6 }}>{x.title[lang]}</Text>
+          <Text style={{ fontFamily: F.sans, fontSize: 16.5, lineHeight: 27, color: C.ink }}>{x.text[lang]}</Text>
+        </View>
+      ))}
+      <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 14, marginBottom: 10 }}>{tx('Ana noktalarının acı gerçekleri', 'The hard truths of your main points', lang)}</Text>
+      <TB label={tx('İnsanların sana söylemediği', 'What people don’t tell you', lang)} n={m.A} texts={[TRUTH[m.A].truthA]} />
+      <TB label={tx('Konfor alanının tuzağı', 'The trap in your comfort zone', lang)} n={m.E} texts={[TRUTH[m.E].truthE]} voice />
+      <TB label={tx('Aşkta tekrar eden kalıbın', 'Your recurring love pattern', lang)} n={m.love} texts={[TRUTH[m.love].truthLove, TRUTH[m.love].patternLove]} voice />
+      <TB label={tx('Paranın kaçtığı yer', 'Where your money leaks', lang)} n={m.money} texts={[TRUTH[m.money].truthMoney]} />
+      <TB label={tx('Karmik görevin gerçek yüzü', 'The real face of your karmic task', lang)} n={m.D} texts={[TRUTH[m.D].truthTask]} />
+      <Sub style={{ marginTop: 6 }}>{tx('Bunlar kader değil, eğilim. Bir kalıbı adıyla görmek, onu değiştirmenin ilk adımıdır.', 'These are tendencies, not fate. Seeing a pattern by name is the first step to changing it.', lang)}</Sub>
+    </View>
+  ) : null;
   const genderView = gr ? (
     <View>
       <P full style={{ maxWidth: 660, marginBottom: 16 }}>{tx('Aynı ilişki iki taraf için farklı yaşanır. Burada her kişinin kendi matrisindeki aşk noktası okunur: ilişkide nasıl biri olduğu, partnerinden ne beklediği ve hangi sorunu yaşatabileceği. Ardından bu ikisinin birleştiği yerde neler yaşanabileceği anlatılır.', 'The same relationship is lived differently by each side. Here each person’s own love point is read: who they are in a relationship, what they expect, and what trouble they may cause. Then what can happen where the two meet.', lang)}</P>
@@ -557,6 +601,7 @@ export default function MatrixScreen() {
           { key: 'health', glyph: '⚘', title: tx('Enerji haritası', 'Energy map', lang), teaser: tx('İlişkinin duygusal dengesi', 'The emotional balance of the bond', lang), body: health },
           { key: 'info', glyph: 'i', title: tx('Matris nedir?', 'What is the matrix?', lang), teaser: tx('Nasıl okunur, ne anlatır', 'How to read it', lang), body: info },
         ] : [
+          ...(truthsView ? [{ key: 'truths', glyph: '⚑', title: tx('Acı gerçekler', 'Hard truths', lang), teaser: tx('Kimsenin yüzüne söylemediği', 'What nobody says out loud', lang), body: truthsView }] : []),
           { key: 'core', glyph: '✦', title: tx('Ana enerjilerin', 'Your core energies', lang), teaser: tx(`Özün: ${an(m.E)}`, `Core: ${an(m.E)}`, lang), body: rs.core },
           { key: 'tail', glyph: '∞', title: tx('Karmik kuyruğun', 'Your karmic tail', lang), teaser: `${m.tail[2]}-${m.tail[1]}-${m.tail[0]}`, body: rs.tail },
           { key: 'talent', glyph: '✧', title: tx('Yeteneklerin', 'Your talents', lang), teaser: an(m.B2), body: rs.talent },
