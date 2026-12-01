@@ -7,6 +7,7 @@ import { COUPLE, COUPLE_INTRO, COUPLE_POS, buildCouple } from '../content/couple
 import { ARCANA, POS, CHAKRA, MxPos, mxStory, SECTION_INTRO, ADVICE } from '../content/arcana';
 import { HubItem, TodayHub } from '../ui/Cosmic';
 import { LOVE_EX } from '../content/loveExamples';
+import { genderReading } from '../content/coupleGender';
 import { scrollTop } from '../nav';
 import { Chips, Expand, H1, H3, P, Section, Segmented, Sub, st, useLayout, InfoTitle } from '../ui/kit';
 import { C, F } from '../theme';
@@ -265,6 +266,33 @@ export default function MatrixScreen() {
   const reading = <View>{rs.core}{rs.tail}{rs.talent}{rs.lovemoney}{rs.purpose}{rs.family}</View>;
 
   const cr = partner ? buildCouple(m as any) : null;
+  const gr = partner ? genderReading(
+    { name: person.name || tx('Sen', 'You', lang), gender: person.gender, love: destinyMatrix(person.birth.day, person.birth.month, person.birth.year).love },
+    { name: partner.name || tx('Partner', 'Partner', lang), gender: partner.gender, love: destinyMatrix(partner.birth.day, partner.birth.month, partner.birth.year).love },
+    { A: m.A, E: m.E, D: m.D }) : null;
+  const genderView = gr ? (
+    <View>
+      <P full style={{ maxWidth: 660, marginBottom: 16 }}>{tx('Aynı ilişki iki taraf için farklı yaşanır. Burada her kişinin kendi matrisindeki aşk noktası okunur: ilişkide nasıl biri olduğu, partnerinden ne beklediği ve hangi sorunu yaşatabileceği. Ardından bu ikisinin birleştiği yerde neler yaşanabileceği anlatılır.', 'The same relationship is lived differently by each side. Here each person’s own love point is read: who they are in a relationship, what they expect, and what trouble they may cause. Then what can happen where the two meet.', lang)}</P>
+      {gr.sides.map((sd, i) => (
+        <View key={i} style={[st.panel, { marginBottom: 14, borderLeftWidth: 3, borderLeftColor: sd.gender === 'm' ? C.second : C.rose }]}>
+          <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.2, color: C.sub, textTransform: 'uppercase' }}>{sd.gender === 'f' ? tx('Kadın', 'Woman', lang) : sd.gender === 'm' ? tx('Erkek', 'Man', lang) : tx('Taraf', 'Side', lang)} · {tx('aşk noktası', 'love point', lang)} {sd.n} {ARCANA[sd.n].name[lang]}</Text>
+          <Text style={{ fontFamily: F.serif, fontSize: 24, color: C.ink, marginTop: 4, marginBottom: 6 }}>{sd.name}</Text>
+          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.ink, marginTop: 4 }}>{tx('İlişkide nasıl biri?', 'Who is she/he in love?', lang)}</Text>
+          <P full style={{ marginTop: 2 }}>{sd.role[lang]}</P>
+          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.ink, marginTop: 10 }}>{tx('Partnerinden beklediği', 'What she/he expects', lang)}</Text>
+          <P full style={{ marginTop: 2 }}>{sd.expect[lang].charAt(0).toLocaleUpperCase(lang) + sd.expect[lang].slice(1)}.</P>
+          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.danger, marginTop: 10 }}>{tx('Yaşatabileceği sorun', 'Trouble she/he may cause', lang)}</Text>
+          <P full style={{ marginTop: 2 }}>{sd.name} {sd.problem[lang]}.</P>
+        </View>
+      ))}
+      <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 10, marginBottom: 6 }}>{tx('Aranızda neler yaşanır?', 'What happens between you?', lang)}</Text>
+      <P full style={{ maxWidth: 660 }}>{gr.between[lang]}</P>
+      {gr.same ? <P full style={{ maxWidth: 660, marginTop: 8 }}>{gr.same[lang]}</P> : null}
+      <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 16, marginBottom: 6 }}>{tx('İlişki nasıl ilerler?', 'How does it unfold?', lang)}</Text>
+      <P full style={{ maxWidth: 660 }}>{gr.flow[lang]}</P>
+      <Sub style={{ marginTop: 12 }}>{tx('Kader Matrisi yorumcularının aşk noktası için ortaklaştığı anlamlardan derlenmiştir; kesin olay değil, eğilim olarak okuyun.', 'Compiled from the meanings Destiny Matrix readers share for the love point; read it as a tendency, not a certain event.', lang)}</Sub>
+    </View>
+  ) : null;
   const coupleReading = cr ? (
     <View>
       <Text style={{ fontFamily: F.serifItalic, fontStyle: 'italic', fontSize: 18, lineHeight: 27, color: C.sub, marginBottom: 18, maxWidth: 640 }}>{COUPLE_INTRO[lang]}</Text>
@@ -372,6 +400,7 @@ export default function MatrixScreen() {
       {(() => {
         const items: HubItem[] = partner && cr ? [
           ...(cr.summary ? [{ key: 'theme', glyph: '✦', title: tx('İlişkinizin ana teması', 'Your main theme', lang), teaser: tx('İkinizin ortak enerjisi', 'Your shared energy', lang), body: <P full style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, maxWidth: 660 }}>{cr.summary[lang]}</P> }] : []),
+          ...(gr ? [{ key: 'gender', glyph: '⚤', title: gr.title[lang], teaser: tx('İlişki nasıl olur, ne sorun yaşanır', 'How it goes, what goes wrong', lang), body: genderView }] : []),
           ...cr.sections.map((sec, k) => ({ key: 'c' + k, glyph: ['◇', '♡', '◎', '⟡', '☊', '✧'][k % 6], title: sec.title[lang], teaser: sec.items.map(it => an(it.n)).slice(0, 2).join(' · '),
             body: <View>{sec.title.tr === 'İlişkinin karmik düğümü' ? <Text style={{ fontFamily: F.serif, fontSize: 34, color: C.danger, marginBottom: 8 }}>{m.tail[2]}-{m.tail[1]}-{m.tail[0]}</Text> : null}{sec.items.map(it => <CardRow key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={<>{an(it.n)}{it.repeat ? <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{tx('  · tekrar eden enerji', '  · repeated energy', lang)}</Text> : null}</>}>{it.text[lang]}</CardRow>)}</View> })),
           { key: 'families', glyph: '⌂', title: tx('Ailelerinizin etkisi', 'Your families’ influence', lang), teaser: tx('Soyların ilişkiye kattıkları', 'What your lineages bring', lang), body: <P full style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, maxWidth: 660 }}>{cr.families[lang]}</P> },
