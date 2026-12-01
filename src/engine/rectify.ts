@@ -12,19 +12,22 @@ import * as A from 'astronomy-engine';
 import type { BirthInput, BodyId, ChartOptions } from './astro';
 import { angleDiff, bodyLon, computeChart, norm, PLANETS } from './astro';
 
-export type EventType = 'love' | 'breakup' | 'career' | 'move' | 'child' | 'loss' | 'health';
+export type EventType = 'love' | 'breakup' | 'career' | 'move' | 'child' | 'loss' | 'health' | 'school' | 'sibling' | 'parents';
 export interface LifeEvent { date: string; type: EventType; approx?: boolean } // date: GG.AA.YYYY; approx: tarih ±1 ay belirsiz
 /** Hedef noktalar: 1 = Yükselen, 4 = IC, 5/6/8 = ara ev başlangıçları, 7 = Alçalan, 10 = MC. Hepsi doğum saatine bağlıdır. */
-type Pt = 1 | 4 | 5 | 6 | 7 | 8 | 10;
+type Pt = 1 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 // Ana nokta 1; ikincil düşük tutulur (Yükselen/Alçalan ekseni ters çevrilmiş saat aynı puanı almasın)
 const TARGET: Record<EventType, Partial<Record<Pt, number>>> = {
   love: { 7: 1, 1: 0.3 }, breakup: { 7: 1, 1: 0.3 }, career: { 10: 1, 1: 0.3 }, move: { 4: 1, 1: 0.3 },
   child: { 5: 1, 4: 0.5, 1: 0.25 }, loss: { 8: 1, 4: 0.5, 1: 0.25 }, health: { 1: 1, 6: 0.6 },
+  // çocukluk / gençlik olayları: farklı yaşlara yayıldıkları için ilerletme kanıtını bağımsızlaştırır
+  school: { 10: 1, 9: 0.5, 3: 0.4, 1: 0.25 }, sibling: { 3: 1, 1: 0.3 }, parents: { 4: 1, 10: 0.7, 1: 0.25 },
 };
 /** Olay türüne anlamca uyan gezegenler: bunların temasları tam, diğerleri düşük ağırlık alır (gürültüyü keser) */
 const SIG: Record<EventType, BodyId[]> = {
   love: ['venus', 'jupiter', 'sun', 'moon'], breakup: ['saturn', 'uranus', 'pluto', 'venus'], career: ['saturn', 'jupiter', 'sun', 'mars'],
   move: ['moon', 'uranus', 'saturn', 'jupiter'], child: ['jupiter', 'moon', 'venus', 'sun'], loss: ['saturn', 'pluto', 'neptune', 'moon'], health: ['mars', 'saturn', 'neptune', 'sun'],
+  school: ['mercury', 'jupiter', 'saturn', 'sun'], sibling: ['mercury', 'jupiter', 'moon', 'venus'], parents: ['saturn', 'uranus', 'pluto', 'moon'],
 };
 const OFF = 0.3;
 const TW: Partial<Record<BodyId, number>> = { pluto: 1, uranus: 1, saturn: 1, neptune: 0.8, jupiter: 0.7, node: 0.6 };
@@ -48,7 +51,7 @@ export const parseDate = (s: string): Date | null => {
 };
 
 export interface Candidate { hour: number; minute: number; score: number; z: number; asc: number; mc: number; hits: { event: number; text: string }[] }
-export interface RectifyResult { list: Candidate[]; used: number; confident: boolean; p: number; /** seçilen Yükselen burcu taranan aralıkta hiç yok */ noSign?: boolean; /** birbirine 9 aydan yakın olay grupları (olay numaraları, 1'den) */ clusters?: number[][]; diag?: { p: number; margin: number; margin30: number; explained: number; n: number; bestZ: number }; /** en olası aralık (dakika, 0–1439) */ range?: [number, number] }
+export interface RectifyResult { list: Candidate[]; used: number; confident: boolean; p: number; /** seçilen Yükselen burcu taranan aralıkta hiç yok */ noSign?: boolean; /** birbirine 9 aydan yakın olay grupları (olay numaraları, 1'den) */ clusters?: number[][]; diag?: { p: number; margin: number; margin30: number; explained: number; n: number; bestZ: number }; /** en olası aralık (dakika, 0–1439) */ range?: [number, number]; /** bağımsız sayılan olay sayısı (yakın olaylar ağırlığı bölüşür) */ eff?: number }
 
 /** Bir tarihe ait, olay türünden bağımsız gökyüzü verisi (temel haritaya göre) */
 interface DateData { transits: [BodyId, number][][]; arc: number; pMoon: number[]; ecl: number[]; approx: boolean }
@@ -72,8 +75,8 @@ function dateData(baseUtc: Date, baseSun: number, ay: number, t: Date, approx = 
   return { transits, arc: norm(pSun - baseSun), pMoon, ecl, approx };
 }
 
-const PT_TR: Record<Pt, string> = { 1: 'Yükselen', 4: 'yuva noktası (IC)', 5: '5. ev başlangıcı', 6: '6. ev başlangıcı', 7: 'partner noktası (Alçalan)', 8: '8. ev başlangıcı', 10: 'kariyer noktası (MC)' };
-const PT_EN: Record<Pt, string> = { 1: 'Ascendant', 4: 'IC', 5: '5th house cusp', 6: '6th house cusp', 7: 'Descendant', 8: '8th house cusp', 10: 'MC' };
+const PT_TR: Record<Pt, string> = { 1: 'Yükselen', 3: '3. ev başlangıcı', 9: '9. ev başlangıcı', 4: 'yuva noktası (IC)', 5: '5. ev başlangıcı', 6: '6. ev başlangıcı', 7: 'partner noktası (Alçalan)', 8: '8. ev başlangıcı', 10: 'kariyer noktası (MC)' };
+const PT_EN: Record<Pt, string> = { 1: 'Ascendant', 3: '3rd house cusp', 9: '9th house cusp', 4: 'IC', 5: '5th house cusp', 6: '6th house cusp', 7: 'Descendant', 8: '8th house cusp', 10: 'MC' };
 const PN_TR: Partial<Record<BodyId, string>> = { sun: 'Güneş', moon: 'Ay', mercury: 'Merkür', venus: 'Venüs', mars: 'Mars', jupiter: 'Jüpiter', saturn: 'Satürn', uranus: 'Uranüs', neptune: 'Neptün', pluto: 'Plüton', node: 'Ay Düğümü' };
 const PN_EN: Partial<Record<BodyId, string>> = { sun: 'Sun', moon: 'Moon', mercury: 'Mercury', venus: 'Venus', mars: 'Mars', jupiter: 'Jupiter', saturn: 'Saturn', uranus: 'Uranus', neptune: 'Neptune', pluto: 'Pluto', node: 'Node' };
 
@@ -133,6 +136,7 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
   // Birbirine 9 aydan yakın olaylar aynı ilerletme temasını paylaşır; bağımsız kanıt sayılmasınlar diye ağırlığı bölüşürler
   const NEAR = 270 * DAY;
   const wts = evs.map(x => 1 / evs.filter(y => Math.abs(y.t.getTime() - x.t.getTime()) < NEAR).length);
+  const eff = Math.round(wts.reduce((a, b) => a + b, 0) * 10) / 10;
   const clusters: number[][] = [];
   evs.forEach((x, k) => { const g = evs.map((y, j) => j).filter(j => Math.abs(evs[j].t.getTime() - x.t.getTime()) < NEAR); if (g.length > 1 && !clusters.some(c => c.includes(k))) clusters.push(g.map(j => j + 1)); });
 
@@ -152,14 +156,14 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
     const natal: Record<string, number> = {};
     for (const p of PLANETS) natal[p] = c.positions[p].lon;
     const cu = c.cusps;
-    return { m, asc: c.asc, mc: c.mc, pts: { 1: cu[0], 4: cu[3], 5: cu[4], 6: cu[5], 7: cu[6], 8: cu[7], 10: cu[9] }, natal, moonShift: angleDiff(c.positions.moon.lon, baseMoon) };
+    return { m, asc: c.asc, mc: c.mc, pts: { 1: cu[0], 3: cu[2], 4: cu[3], 5: cu[4], 6: cu[5], 7: cu[6], 8: cu[7], 9: cu[8], 10: cu[9] }, natal, moonShift: angleDiff(c.positions.moon.lon, baseMoon) };
   };
   const cands: Cand[] = [];
   for (let i = 0; i < mins.length; i++) {
     const c = mkCand(mins[i]); if (c) cands.push(c);
     if (i % 30 === 29) { onProgress?.((i / mins.length) * 0.5); await pause(); }
   }
-  if (!cands.length) return { ...empty, noSign: ascSign !== undefined, clusters };
+  if (!cands.length) return { ...empty, noSign: ascSign !== undefined, clusters, eff };
 
   // 2) Kontrol grubu: aynı olay türleri, gerçek olayların yaşandığı dönemden rastgele tarihler
   const ts = evs.map(x => x.t.getTime());
@@ -241,5 +245,5 @@ export async function rectify(birth: BirthInput, events: LifeEvent[], opts: Char
   const far = cands.map((c, i) => ({ m: c.m, z: z[i] })).filter(x => Math.abs(x.m - cands[pick[0]].m) >= 30).reduce((a, x) => Math.max(a, x.z), -Infinity);
   const margin30 = (bestZ - far) / Math.max(0.01, Math.abs(bestZ));
   const diag = { p, margin, margin30, explained, n: real.length, bestZ };
-  return { clusters, diag, list, used: evs.length, confident: p <= P_OK && bestZ > 0 && margin >= (apx.some(Boolean) ? 0.3 : MARGIN) && explained >= Math.ceil(real.length / 2), p, range: [rLo, rHi] };
+  return { clusters, eff, diag, list, used: evs.length, confident: p <= P_OK && bestZ > 0 && margin >= (apx.some(Boolean) ? 0.3 : MARGIN) && explained >= Math.ceil(real.length / 2), p, range: [rLo, rHi] };
 }

@@ -18,6 +18,9 @@ const TYPES: { key: EventType; tr: string; en: string }[] = [
   { key: 'child', tr: 'Çocuk doğumu', en: 'Birth of a child' },
   { key: 'loss', tr: 'Kayıp / yas', en: 'Loss / bereavement' },
   { key: 'health', tr: 'Kaza / ameliyat', en: 'Accident / surgery' },
+  { key: 'school', tr: 'Okula / üniversiteye başlama', en: 'Starting school / university' },
+  { key: 'sibling', tr: 'Kardeş doğumu', en: 'Birth of a sibling' },
+  { key: 'parents', tr: 'Anne-baba ayrılığı / ev düzeni değişimi', en: 'Parents separating / home life change' },
 ];
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -28,6 +31,7 @@ export default function Rectify() {
   const [res, setRes] = useState<RectifyResult | null>(null);
   const [err, setErr] = useState('');
   const [applied, setApplied] = useState('');
+  const [showLow, setShowLow] = useState(false);
   const [toast, setToast] = useState<{ text: string; key: number } | null>(null);
   const [part, setPart] = useState<string>('none');
   const [asc, setAsc] = useState<string>('none');
@@ -38,7 +42,7 @@ export default function Rectify() {
   const run = async () => {
     setErr(''); setApplied('');
     if (valid.length < 3) { setErr(tx('En az üç olayın tarihini GG.AA.YYYY biçiminde gir.', 'Enter at least three event dates as DD.MM.YYYY.', lang)); return; }
-    setBusy(0); setRes(null);
+    setBusy(0); setRes(null); setShowLow(false);
     setProfile({ ...profile, events: valid });
     const hint = { ...(!b.timeKnown && part !== 'none' ? { from: Number(part) * 360, to: Number(part) * 360 + 360 } : {}), ...(asc !== 'none' ? { ascSign: Number(asc) } : {}) };
     const r = await rectify(b, valid, opts, lang, p => setBusy(p), hint);
@@ -50,7 +54,9 @@ export default function Rectify() {
     setToast({ key: Date.now(), text: tx(`Doğum saatin ${pad(c.hour)}:${pad(c.minute)} olarak değiştirildi. Bütün yorumlar yeni saate göre güncellendi.`, `Birth time changed to ${pad(c.hour)}:${pad(c.minute)}. All readings were updated.`, lang) });
   };
   const best = Math.max(0.01, res?.list[0]?.z ?? 1);
-  const eff = res ? res.used - (res.clusters ?? []).reduce((a, g) => a + g.length - 1, 0) : 0;
+  const eff = res ? Math.max(1, res.eff ?? res.used) : 0;
+  const effTxt = (lang === 'tr' ? String(eff).replace('.', ',') : String(eff));
+  const low = !!res && res.list.length > 0 && eff < 3;
   const near = (() => {
     const ds = events.map(e => parseDate(e.date)?.getTime() ?? null);
     const out: number[][] = [];
@@ -121,13 +127,31 @@ export default function Rectify() {
 
       {res ? (
         <Section title={tx('En olası doğum saatlerin', 'Your most likely birth times', lang)} sub={tx(`${res.used} olaya göre hesaplandı.`, `Based on ${res.used} events.`, lang)}>
-          {!res.list.length ? <P>{res.noSign ? tx('Seçtiğin Yükselen burcu, taranan saat aralığında hiç çıkmıyor. Burç seçimini ya da kayıtlı saatini kontrol et.', 'The rising sign you chose never occurs in the scanned time range. Check your sign choice or saved time.', lang) : tx('Geçerli bir olay tarihi bulunamadı. Tarihlerin doğum tarihinden sonra olduğundan emin ol.', 'No valid event dates were found. Make sure they are after your birth date.', lang)}</P> : (
+          {low ? (
+            <View style={[st.panel, { marginBottom: 12, borderLeftWidth: 3, borderLeftColor: C.fire }]}>
+              <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 17, color: C.ink }}>{b.timeKnown ? tx(`Kayıtlı saatini (${pad(b.hour)}:${pad(b.minute)}) koru`, `Keep your saved time (${pad(b.hour)}:${pad(b.minute)})`, lang) : tx('Saat önermek için bilgi yetersiz', 'Not enough information to suggest a time', lang)}</Text>
+              <Text style={{ fontFamily: F.sans, fontSize: 15.5, lineHeight: 23, color: C.ink, marginTop: 8 }}>
+                {tx(`${res.used} olay girdin ama birbirine çok yakın tarihlerde oldukları için bağımsız sayılan olay yalnızca ${effTxt}. Doğum saatini bulan teknikler yılda yaklaşık 1 derece ilerler; aynı birkaç yıla düşen olaylar haritada hep aynı noktaya bakar ve tek bir kanıt gibi davranır. Bu kadar az kanıtla saatini değiştirirsen, doğruya yaklaşmaktan çok tesadüfi bir eşleşmenin peşine düşmüş olursun.`,
+                  `You entered ${res.used} events, but they are so close in time that only ${effTxt} count as independent. Rectification techniques move about 1 degree per year, so events within the same few years all point to the same spot and act as one piece of evidence. With this little evidence, changing your time is more likely to follow a coincidence than the truth.`, lang)}
+              </Text>
+              <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14.5, color: C.ink, marginTop: 12 }}>{tx('Ne eklemelisin?', 'What should you add?', lang)}</Text>
+              <Text style={{ fontFamily: F.sans, fontSize: 15, lineHeight: 22, color: C.ink, marginTop: 4 }}>
+                {tx('Farklı yıllara yayılmış en az 3–4 olay daha ekle; en iyisi çocukluk ve gençlikten olanlar: okula ya da üniversiteye başlama, kardeşinin doğumu, anne-babanın ayrılması ya da ev düzeninin değişmesi, çocukken taşınma, kaza ya da ameliyat, bir yakının kaybı. Tam gününü bilmiyorsan "Tarih yaklaşık" kutusunu işaretle.',
+                  'Add at least 3–4 more events spread over different years, ideally from childhood and youth: starting school or university, a sibling’s birth, parents separating or home life changing, moving as a child, an accident or surgery, losing someone close. Tick "Date is approximate" if you don’t know the exact day.', lang)}
+              </Text>
+              {asc === 'none' ? <Text style={{ fontFamily: F.sans, fontSize: 15, lineHeight: 22, color: C.sub, marginTop: 8 }}>{tx('Yükselen burcunu biliyorsan yukarıdan seç; bu tek seçim aramayı büyük ölçüde daraltır.', 'If you know your rising sign, choose it above; that alone narrows the search a lot.', lang)}</Text> : null}
+              <Pressable onPress={() => setShowLow(v => !v)} style={{ marginTop: 12, alignSelf: 'flex-start' }} accessibilityRole="button">
+                <Text style={{ fontFamily: F.sansMed, fontSize: 14, color: C.sub, textDecorationLine: 'underline' }}>{showLow ? tx('Adayları gizle', 'Hide candidates', lang) : tx('Yine de adayları göster', 'Show candidates anyway', lang)}</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {low && !showLow ? null : !res.list.length ? <P>{res.noSign ? tx('Seçtiğin Yükselen burcu, taranan saat aralığında hiç çıkmıyor. Burç seçimini ya da kayıtlı saatini kontrol et.', 'The rising sign you chose never occurs in the scanned time range. Check your sign choice or saved time.', lang) : tx('Geçerli bir olay tarihi bulunamadı. Tarihlerin doğum tarihinden sonra olduğundan emin ol.', 'No valid event dates were found. Make sure they are after your birth date.', lang)}</P> : (
             <View style={[st.panel, { marginBottom: 12, borderLeftWidth: 3, borderLeftColor: (res.diag?.bestZ ?? 1) <= 0 || res.p > 0.4 ? C.fire : C.gold }]}>
               {res.range ? <Text style={{ fontFamily: serif, fontSize: 30, color: C.ink }}>{fmtM(res.range[0])}–{fmtM(res.range[1])}</Text> : null}
               <Text style={{ fontFamily: F.sansMed, fontSize: 14, color: C.sub, marginTop: 2 }}>{tx('En olası doğum saati aralığın', 'Your most likely birth-time range', lang)}</Text>
               <Text style={{ fontFamily: F.sans, fontSize: 15.5, lineHeight: 23, color: C.ink, marginTop: 10 }}>
-                {tx(`Bu koşullarda (${res.used} olay${eff < res.used ? `, bağımsız sayılan ${eff}` : ''}${valid.some(e => e.approx) ? `, ${valid.filter(e => e.approx).length} tanesi yaklaşık tarihli` : ''}${b.timeKnown ? ', kayıtlı saat çevresinde' : part !== 'none' ? ', gün bölümü biliniyor' : ', saat hiç bilinmiyor'}) uygulama içi testlerde doğru saat yaklaşık %${estAcc(eff, valid.filter(e => e.approx).length / Math.max(1, valid.length))} oranında bulundu.`,
-                  `Under these conditions (${res.used} events${eff < res.used ? `, ${eff} independent` : ''}${valid.some(e => e.approx) ? `, ${valid.filter(e => e.approx).length} approximate` : ''}${b.timeKnown ? ', around your saved time' : part !== 'none' ? ', day part known' : ', time unknown'}) the right time was found in about ${estAcc(eff, valid.filter(e => e.approx).length / Math.max(1, valid.length))}% of in-app tests.`, lang)}
+                {tx(`Bu koşullarda (${res.used} olay${eff < res.used ? `, bağımsız sayılan ${effTxt}` : ''}${valid.some(e => e.approx) ? `, ${valid.filter(e => e.approx).length} tanesi yaklaşık tarihli` : ''}${b.timeKnown ? ', kayıtlı saat çevresinde' : part !== 'none' ? ', gün bölümü biliniyor' : ', saat hiç bilinmiyor'}) uygulama içi testlerde doğru saat yaklaşık %${estAcc(eff, valid.filter(e => e.approx).length / Math.max(1, valid.length))} oranında bulundu.`,
+                  `Under these conditions (${res.used} events${eff < res.used ? `, ${effTxt} independent` : ''}${valid.some(e => e.approx) ? `, ${valid.filter(e => e.approx).length} approximate` : ''}${b.timeKnown ? ', around your saved time' : part !== 'none' ? ', day part known' : ', time unknown'}) the right time was found in about ${estAcc(eff, valid.filter(e => e.approx).length / Math.max(1, valid.length))}% of in-app tests.`, lang)}
               </Text>
               {estAcc(eff, 0) < 70 || valid.some(e => e.approx) || (!b.timeKnown && part === 'none') ? (
                 <Text style={{ fontFamily: F.sans, fontSize: 14.5, lineHeight: 21, color: C.sub, marginTop: 6 }}>
@@ -141,7 +165,7 @@ export default function Rectify() {
               {(res.diag?.bestZ ?? 1) <= 0 || res.p > 0.4 ? <Text style={{ fontFamily: F.sansMed, fontSize: 14.5, color: C.fire, marginTop: 8 }}>{tx('Dikkat: bu olaylar rastgele tarihlerden belirgin biçimde ayrışan bir saate işaret etmiyor. Saatini değiştirmeden önce olayları ve tarihleri kontrol et.', 'Note: these events don’t point to a time that stands out from random dates. Check your events and dates before changing your time.', lang)}</Text> : null}
             </View>
           )}
-          {res.list.map((c, i) => (
+          {(low && !showLow ? [] : res.list).map((c, i) => (
             <View key={i} style={[st.panel, { marginBottom: 12, borderLeftWidth: 3, borderLeftColor: i === 0 ? C.gold : C.line }]}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
                 <Text style={{ fontFamily: serif, fontSize: 34, color: C.ink }}>{pad(c.hour)}:{pad(c.minute)}</Text>
