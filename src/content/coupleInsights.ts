@@ -47,8 +47,8 @@ export function coupleInsights(a: PM, b: PM, c: CM, an: string, bn: string): Ins
   // 2) Birinin karmik görevi diğerinin kişiliği
   for (const [p, q] of [[P[0], P[1]], [P[1], P[0]]]) {
     if (p.m.D === q.m.A && TRUTH[p.m.D]) out.push({ tech: { tr: `${p.n} karmik görev ${p.m.D} = ${q.n} kişilik ${q.m.A}`, en: `${p.n} karmic task ${p.m.D} = ${q.n} personality ${q.m.A}` }, title: { tr: `${q.n}, ${gen(p.n)} dersini her gün hatırlatıyor`, en: `${q.n} reminds ${p.n} of the lesson every day` },
-      text: { tr: `${gen(p.n)} bu hayattaki karmik görevi (${nm(p.m.D).tr}), ${gen(q.n)} en doğal hâli. ${q.n} hiçbir şey yapmasa bile ${p.n} onun yanında kendi dersiyle yüzleşir: ${low(TRUTH[p.m.D].truthTask.tr)} Bu yüzden ${p.n} için ${gen(q.n)} en sevimli hâli, aynı zamanda onu en çok zorlayan şeydir.`,
-        en: `${p.n}’s karmic task in this life (${nm(p.m.D).en}) is ${q.n}’s natural state. Even when ${q.n} does nothing, ${p.n} faces their lesson next to them: ${lowE(TRUTH[p.m.D].truthTask.en)} That is why, for ${p.n}, ${q.n}’s most lovable side is also what challenges them most.` } });
+      text: { tr: `${gen(p.n)} bu hayattaki karmik görevi (${nm(p.m.D).tr}), ${gen(q.n)} en doğal hâli. ${q.n} hiçbir şey yapmasa bile ${p.n} onun yanında kendi dersiyle, yani ${ARCANA[p.m.D].key.tr} konusuyla yüzleşir. ${gen(q.n)} rahatça yaptığı şey, ${gen(p.n)} yıllardır kaçtığı şeydir. Bu yüzden ${p.n} için ${gen(q.n)} en sevimli hâli, aynı zamanda onu en çok zorlayan şeydir.`,
+        en: `${p.n}’s karmic task in this life (${nm(p.m.D).en}) is ${q.n}’s natural state. Even when ${q.n} does nothing, ${p.n} faces their own lesson next to them: ${ARCANA[p.m.D].key.en}. What ${q.n} does with ease is what ${p.n} has avoided for years. That is why, for ${p.n}, ${q.n}’s most lovable side is also what challenges them most.` } });
   }
 
   // 3) İlişkinin özü birinin karmik kuyruğunda
@@ -74,13 +74,13 @@ export function coupleInsights(a: PM, b: PM, c: CM, an: string, bn: string): Ins
 
   // 6) Aynı merkez: ayna ilişkisi
   if (a.E === b.E && TRUTH[a.E]) out.push({ tech: { tr: `${an} merkez ${a.E} = ${bn} merkez ${b.E}`, en: `${an} centre ${a.E} = ${bn} centre ${b.E}` }, title: { tr: 'Ayna ilişkisi', en: 'A mirror relationship' },
-    text: { tr: `İkinizin merkezi aynı enerji (${nm(a.E).tr}). Birbirinizi açıklamaya gerek kalmadan anlarsınız; ama aynı konfor alanını paylaştığınız için aynı tuzağa ikiniz birden düşersiniz ve sizi oradan çekip çıkaracak kimse olmaz: ${low(TRUTH[a.E].truthE.tr)}`,
-      en: `Your centres share one energy (${nm(a.E).en}). You understand each other without explaining; but sharing the same comfort zone, you fall into the same trap together with no one to pull you out: ${lowE(TRUTH[a.E].truthE.en)}` } });
+    text: { tr: `İkinizin merkezi aynı enerji (${nm(a.E).tr}). Birbirinizi açıklamaya gerek kalmadan anlarsınız; ama aynı konfor alanını paylaştığınız için aynı tuzağa ikiniz birden düşersiniz ve sizi oradan çekip çıkaracak kimse olmaz. Biriniz bu rahatlığı bozmaya kalktığında diğeriniz bunu ihanet gibi algılar; bu yüzden ikiniz de büyümeyi birbirinize rağmen değil, birlikte ve aynı anda göze almak zorundasınız.`,
+      en: `Your centres share one energy (${nm(a.E).en}). You understand each other without explaining; but sharing the same comfort zone, you fall into the same trap together with no one to pull you out. When one of you tries to break that comfort, the other takes it as betrayal; so you have to risk growing together and at the same time, not despite each other.` } });
 
   // 7) Aynı aşk noktası
   if (a.love === b.love && TRUTH[a.love]) out.push({ tech: { tr: `${an} aşk ${a.love} = ${bn} aşk ${b.love}`, en: `${an} love ${a.love} = ${bn} love ${b.love}` }, title: { tr: 'Aynı kalıbı ikiniz birden taşıyorsunuz', en: 'You both carry the same pattern' },
-    text: { tr: `İkinizin aşk noktası aynı (${nm(a.love).tr}). Aşkta aynı şeyi arıyor, aynı yerden kırılıyorsunuz. Bu, ilişkideki tekrar eden kalıbın iki kat güçlü çalışması demek: ${low(TRUTH[a.love].truthLove.tr)}`,
-      en: `Your love points are the same (${nm(a.love).en}). You seek the same thing and break in the same place. The recurring pattern runs twice as strong: ${lowE(TRUTH[a.love].truthLove.en)}` } });
+    text: { tr: `İkinizin aşk noktası aynı (${nm(a.love).tr}). Aşkta aynı şeyi arıyor, aynı yerden kırılıyorsunuz. Bu, ilişkideki tekrar eden kalıbın iki kat güçlü çalışması demek: biriniz kalıba düştüğünde diğeriniz onu durdurmak yerine aynı kalıpla cevap verir. Kişisel matrislerinizdeki “Aşkta tekrar eden kalıbın” bölümü ikiniz için de aynı şeyi anlatıyor; onu birlikte okuyun.`,
+      en: `Your love points are the same (${nm(a.love).en}). You seek the same thing and break in the same place. The recurring pattern runs twice as strong: when one of you falls into it, the other answers with the same pattern instead of stopping it. The “recurring love pattern” in your personal matrices says the same for both of you; read it together.` } });
 
   // 8) İlişkide aşk ve ortak para aynı kanal
   if (c.love === c.money) out.push({ tech: { tr: `Uyum aşk ${c.love} = ortak para ${c.money}`, en: `Couple love ${c.love} = shared money ${c.money}` }, title: { tr: 'Aranızdaki sevgi ve para aynı musluktan akıyor', en: 'Your love and money flow from one tap' },

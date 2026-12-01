@@ -662,7 +662,7 @@ export default function MatrixScreen() {
           items.splice(0, items.length,
             { key: 'type', glyph: relType === 'friend' ? '✧' : relType === 'business' ? '◈' : '⌂', title: RT[relType], teaser: tr2.items.map(it => an(it.n)).slice(0, 2).join(' · '), body: typeView },
             ...extra.map((sec, k) => ({ key: 'x' + k, glyph: ['☊', '◎'][k % 2], title: sec.title[lang].replace('İlişkinin', 'Bağın').replace('Bu ilişkinin', 'Bu bağın'), teaser: sec.items.map(it => an(it.n)).slice(0, 2).join(' · '),
-              body: <View>{sec.items.map(it => <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={an(it.n)} text={it.text[lang]} repeat={it.repeat} truth={relType === 'love' && !it.repeat && (it.pos === 'E' || it.pos === 'love') ? COUPLE_TRUTH[it.n]?.truth : undefined} />)}</View> })),
+              body: <View>{sec.items.map(it => <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={an(it.n)} text={it.text[lang]} repeat={it.repeat} />)}</View> })),
             ...items.filter(x => keep.includes(x.key)));
         }
         const hub = <>
