@@ -12,7 +12,7 @@ import { HubItem, TodayHub } from '../ui/Cosmic';
 import { LOVE_EX } from '../content/loveExamples';
 import { genderReading } from '../content/coupleGender';
 import { RelType, typeReading } from '../content/relTypes';
-import { friendReading } from '../content/friendReading';
+import { sideReading } from '../content/friendReading';
 import { CAREER } from '../content/careers';
 import { sameAs, CelebKey } from '../content/celebrities';
 import { scrollTop } from '../nav';
@@ -379,23 +379,26 @@ export default function MatrixScreen() {
   const older = partner ? (Date.UTC(person.birth.year, person.birth.month - 1, person.birth.day) <= Date.UTC(partner.birth.year, partner.birth.month - 1, partner.birth.day) ? person : partner) : null;
   const younger = partner && older ? (older === person ? partner : person) : null;
   const tr2 = partner && relType !== 'love' ? typeReading(relType, { E: m.E, A: m.A, D: m.D, money: m.money }, older?.name, younger?.name) : null;
-  const fr = partner && relType === 'friend' ? friendReading(
-    { name: person.name || tx('Sen', 'You', lang), A: destinyMatrix(person.birth.day, person.birth.month, person.birth.year).A },
-    { name: partner.name || tx('Arkadaşın', 'Your friend', lang), A: destinyMatrix(partner.birth.day, partner.birth.month, partner.birth.year).A },
-    { A: m.A, E: m.E, D: m.D }) : null;
+  const fr = partner && relType !== 'love' ? (() => {
+    const mp = destinyMatrix(person.birth.day, person.birth.month, person.birth.year), mq = destinyMatrix(partner.birth.day, partner.birth.month, partner.birth.year);
+    const pick = (mm: Matrix) => (relType === 'business' ? mm.C : mm.A);
+    const P1 = { name: person.name || tx('Sen', 'You', lang), n: pick(mp) }, P2 = { name: partner.name || tx('Diğer kişi', 'The other person', lang), n: pick(mq) };
+    const [x, y] = relType === 'family' && older === partner ? [P2, P1] : [P1, P2];
+    return sideReading(relType, x, y, { A: m.A, E: m.E, D: m.D });
+  })() : null;
   const capF = (x: string) => x.charAt(0).toLocaleUpperCase(lang) + x.slice(1);
   const friendView = fr ? (
     <View>
-      <P full style={{ maxWidth: 660, marginBottom: 16 }}>{tx('Aynı dostluk iki taraf için farklı yaşanır. Burada her kişinin kendi matrisindeki kişilik noktası okunur: arkadaş olarak nasıl biri olduğu, arkadaşından ne beklediği, dostluğa ne kattığı ve hangi sorunu yaşatabileceği.', 'The same friendship is lived differently by each side. Here each person’s own personality point is read: what kind of friend they are, what they expect, what they bring and what trouble they may cause.', lang)}</P>
+      <P full style={{ maxWidth: 660, marginBottom: 16 }}>{fr.intro[lang]}</P>
       {fr.sides.map((sd, i) => (
         <View key={i} style={[st.panel, { marginBottom: 14, borderLeftWidth: 3, borderLeftColor: i === 0 ? C.gold : C.second }]}>
-          <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.2, color: C.sub, textTransform: 'uppercase' }}>{tx('kişilik noktası', 'personality point', lang)} {sd.n} {ARCANA[sd.n].name[lang]}</Text>
+          <Text style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: 1.2, color: C.sub, textTransform: 'uppercase' }}>{sd.labels.tag[lang]} {sd.n} {ARCANA[sd.n].name[lang]}</Text>
           <Text style={{ fontFamily: F.serif, fontSize: 24, color: C.ink, marginTop: 4, marginBottom: 6 }}>{sd.name}</Text>
-          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.ink, marginTop: 4 }}>{tx('Arkadaş olarak nasıl biri?', 'What kind of friend?', lang)}</Text>
+          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.ink, marginTop: 4 }}>{sd.labels.role[lang]}</Text>
           <P full style={{ marginTop: 2 }}>{sd.role[lang]}</P>
-          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.ink, marginTop: 10 }}>{tx('Arkadaşından beklediği', 'What they expect from a friend', lang)}</Text>
+          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.ink, marginTop: 10 }}>{sd.labels.expect[lang]}</Text>
           <P full style={{ marginTop: 2 }}>{capF(sd.expect[lang])}.</P>
-          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.earth, marginTop: 10 }}>{tx('Hayatına kattığı', 'What they bring to your life', lang)}</Text>
+          <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.earth, marginTop: 10 }}>{sd.labels.gift[lang]}</Text>
           <P full style={{ marginTop: 2 }}>{capF(sd.gift[lang])}.</P>
           <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14, color: C.danger, marginTop: 10 }}>{tx('Yaşatabileceği sorun', 'Trouble they may cause', lang)}</Text>
           <P full style={{ marginTop: 2 }}>{sd.name} {sd.problem[lang]}.</P>
@@ -404,9 +407,9 @@ export default function MatrixScreen() {
       <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 10, marginBottom: 6 }}>{tx('Aranızda neler yaşanır?', 'What happens between you?', lang)}</Text>
       <P full style={{ maxWidth: 660 }}>{fr.between[lang]}</P>
       {fr.same ? <P full style={{ maxWidth: 660, marginTop: 8 }}>{fr.same[lang]}</P> : null}
-      <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 16, marginBottom: 6 }}>{tx('Dostluk soğurken', 'When the friendship cools', lang)}</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 16, marginBottom: 6 }}>{fr.coolTitle[lang]}</Text>
       <P full style={{ maxWidth: 660 }}>{fr.cooling[lang]}</P>
-      <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 16, marginBottom: 6 }}>{tx('Dostluk nasıl ilerler?', 'How does it unfold?', lang)}</Text>
+      <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 16, marginBottom: 6 }}>{fr.flowTitle[lang]}</Text>
       <P full style={{ maxWidth: 660 }}>{fr.flow[lang]}</P>
       <Sub style={{ marginTop: 12 }}>{tx('Kural tabanlı bir yorumdur; kesin olay değil, eğilim olarak okuyun.', 'A rule-based reading; read it as a tendency, not a certain event.', lang)}</Sub>
     </View>
@@ -732,7 +735,7 @@ export default function MatrixScreen() {
           const extra = cr ? cr.sections.filter(sec => sec.title.tr === 'İlişkinin karmik düğümü' || sec.title.tr === 'Bu ilişkinin amacı') : [];
           items.splice(0, items.length,
             { key: 'type', glyph: relType === 'friend' ? '✧' : relType === 'business' ? '◈' : '⌂', title: RT[relType], teaser: tr2.items.map(it => an(it.n)).slice(0, 2).join(' · '), body: typeView },
-            ...(fr && friendView ? [{ key: 'fside', glyph: '⚭', title: tx(`${fr.sides[0].name} ve ${fr.sides[1].name} gözünden`, `Through ${fr.sides[0].name}’s and ${fr.sides[1].name}’s eyes`, lang), teaser: tx('Kim nasıl bir arkadaş, nerede kırılırsınız', 'Who is what kind of friend, where you clash', lang), body: friendView }] : []),
+            ...(fr && friendView ? [{ key: 'fside', glyph: '⚭', title: fr.title[lang], teaser: relType === 'friend' ? tx('Kim nasıl bir arkadaş, nerede kırılırsınız', 'Who is what kind of friend, where you clash', lang) : relType === 'business' ? tx('Kim nasıl bir ortak, nerede bozuşursunuz', 'Who is what kind of partner, where you clash', lang) : tx('Ebeveyn ve evlat gözünden, nerede uzaklaşırsınız', 'Through parent’s and child’s eyes, where you drift', lang), body: friendView }] : []),
             ...extra.map((sec, k) => ({ key: 'x' + k, glyph: ['☊', '◎'][k % 2], title: sec.title[lang].replace('İlişkinin', 'Bağın').replace('Bu ilişkinin', 'Bu bağın'), teaser: sec.items.map(it => an(it.n)).slice(0, 2).join(' · '),
               body: <View>{sec.items.map(it => <CoupleItem key={it.pos} n={it.n} label={COUPLE_POS[it.pos].title[lang]} title={an(it.n)} text={it.text[lang]} repeat={it.repeat} />)}</View> })),
             ...items.filter(x => keep.includes(x.key)));
