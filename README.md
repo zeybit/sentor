@@ -54,3 +54,19 @@ Repodaki `wrangler.jsonc`, `dist/` klasörünü Cloudflare Workers'ta statik sit
 
 ## Not
 Astroloji bilimsel olarak kanıtlanmış bir yöntem değildir; uygulama eğlence ve kişisel keşif amaçlıdır. Bu not uygulamanın Ayarlar > Hakkında bölümünde ve giriş ekranında yer alır.
+
+## Telefon uygulaması (bildirim ve widget)
+
+Sabah özeti bildirimi ve ana ekran widget'ı yalnızca telefon uygulamasında çalışır (`src/native/daily.native.ts`, `src/widgets/`). Webde bu kodlar paketlenmez.
+
+İlk derleme (EAS, bulutta; Mac ya da Android Studio gerekmez):
+
+```bash
+npx eas-cli@latest login                 # Expo hesabı
+npx eas-cli@latest init                  # projeyi Expo hesabına bağlar (app.json'a projectId yazar)
+npx eas-cli@latest build -p android --profile preview      # telefona kurulabilir .apk
+npx eas-cli@latest build -p ios --profile development      # iPhone için Apple Developer hesabı gerekir
+```
+
+- Paket kimliği `com.zeybit.sentor` (app.json). Mağazaya ilk yüklemeden sonra değiştirilemez.
+- Widget Expo Go'da çalışmaz; development ya da preview derlemesi gerekir.

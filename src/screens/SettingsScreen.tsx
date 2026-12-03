@@ -6,10 +6,12 @@ import BirthForm, { searchPlaces, Place } from '../ui/BirthForm';
 import { Btn, Chips, Field, H1, Notice, P, Section, Sub, st } from '../ui/kit';
 import { C, ThemeMode } from '../theme';
 import { T2S } from '../i18n2';
+import { DAILY_SUPPORTED, syncDaily } from '../native/daily';
 
 export default function SettingsScreen({ onDone }: { onDone: () => void }) {
   const { s, lang, setLang, hs, setHs, zodiac, setZodiac, theme, setTheme, showAsteroids, setShowAsteroids, here, setHere,
-    people, activeId, setActiveId, setProfile, addPerson, removePerson } = useStore();
+    people, activeId, setActiveId, setProfile, addPerson, removePerson, daily, setDaily, chart, profile } = useStore();
+  const [dailyMsg, setDailyMsg] = useState<string | null>(null);
   const t = T2S[lang];
   const [editId, setEditId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
@@ -48,6 +50,31 @@ export default function SettingsScreen({ onDone }: { onDone: () => void }) {
         {adding ? <BirthForm submitLabel={t.save} onSubmit={v => { const np = addPerson(v); setActiveId(np.id); setAdding(false); }} /> : <Btn kind="ghost" title={t.addPerson} onPress={() => setAdding(true)} />}
       </Section>
 
+      <Section title={lang === 'tr' ? 'Sabah özeti' : 'Morning summary'}>
+        {DAILY_SUPPORTED ? (
+          <View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Switch value={daily.on} accessibilityLabel={lang === 'tr' ? 'Sabah özeti bildirimi' : 'Morning summary notification'}
+                onValueChange={async on => {
+                  const next = { ...daily, on }; setDaily(next);
+                  const r = await syncDaily(chart, lang, profile?.name, next);
+                  if (r === 'denied') { setDaily({ ...next, on: false }); setDailyMsg(lang === 'tr' ? 'Bildirim izni verilmedi. Telefonun ayarlarından Gökyüzü Haritam için bildirimlere izin verebilirsin.' : 'Notification permission was not granted. You can allow it in your phone’s settings.'); }
+                  else setDailyMsg(null);
+                }} />
+              <P style={{ flex: 1 }}>{lang === 'tr' ? 'Her sabah haritana göre günün kısa özeti bildirim olarak gelsin.' : 'Get a short summary of your day, based on your chart, every morning.'}</P>
+            </View>
+            {daily.on ? (
+              <View style={{ marginTop: 10 }}>
+                <Sub>{lang === 'tr' ? 'Saat' : 'Time'}</Sub>
+                <Chips items={[[7, 0], [7, 30], [8, 0], [8, 30], [9, 0], [10, 0]].map(([h, m]) => ({ key: `${h}:${m}`, label: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}` }))}
+                  value={`${daily.h}:${daily.m}`} onChange={k => { const [h, m] = k.split(':').map(Number); setDaily({ ...daily, h, m }); }} />
+              </View>
+            ) : null}
+            {dailyMsg ? <Notice tone="warn" text={dailyMsg} /> : null}
+            <Sub style={{ marginTop: 8 }}>{lang === 'tr' ? 'Ana ekran widget’ı: telefonunun ana ekranına uzun bas, widget ekle ve “Gökyüzü Haritam”ı seç.' : 'Home screen widget: long-press your home screen, add a widget and pick “Gökyüzü Haritam”.'}</Sub>
+          </View>
+        ) : <P>{lang === 'tr' ? 'Sabah özeti bildirimi ve ana ekran widget’ı telefon uygulamasında çalışır.' : 'The morning notification and home screen widget work in the phone app.'}</P>}
+      </Section>
       <Section title={s.language}>
         <Chips items={[{ key: 'tr', label: 'Türkçe' }, { key: 'en', label: 'English' }]} value={lang} onChange={setLang} />
       </Section>

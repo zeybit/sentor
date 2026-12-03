@@ -4,6 +4,7 @@ import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { StoreProvider, useStore } from './src/store';
+import { syncDaily } from './src/native/daily';
 import BirthForm from './src/ui/BirthForm';
 import { H1, P, Sub, useLayout } from './src/ui/kit';
 import Icon, { IconName } from './src/ui/Icon';
@@ -90,8 +91,13 @@ function Wordmark({ size = 21 }: { size?: number }) {
 }
 
 function Shell() {
-  const { ready, profile, chart, s, setProfile, lang, people, addPerson } = useStore();
+  const { ready, profile, chart, s, setProfile, lang, people, addPerson, daily } = useStore();
   const [invite, setInvite] = useState(() => readInviteFromUrl());
+  // Telefon uygulaması: sabah özeti bildirimlerini ve widget'ı etkin kişiye göre yeniden planla (webde etkisiz)
+  useEffect(() => {
+    if (!ready || Platform.OS === 'web') return;
+    syncDaily(chart, lang, profile?.name, daily).catch(() => {});
+  }, [ready, chart, lang, profile?.name, daily.on, daily.h, daily.m]);
   const [notice, setNotice] = useState('');
   const [navKey, setNavKey] = useState(0);
   // Tarayıcı çevirisinin Türkçe metni bozmasını önle: sayfa dilini uygulama diliyle eşle

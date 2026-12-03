@@ -4,6 +4,7 @@ import { BirthInput, Chart, computeChart, HouseSystem, Zodiac, ChartOptions } fr
 import type { Lang } from './content/base';
 import { STRINGS, Strings } from './i18n';
 import { applyTheme, ThemeMode } from './theme';
+import type { DailySettings } from './native/daily';
 
 export interface Profile { id: string; name: string; place: string; birth: BirthInput; gender?: 'f' | 'm'; rel?: 'single' | 'partner' | 'married'; events?: { date: string; type: import('./engine/rectify').EventType; approx?: boolean }[] }
 export interface Place { label: string; lat: number; lon: number; tz: string }
@@ -16,6 +17,8 @@ interface State {
   theme: ThemeMode; setTheme: (t: ThemeMode) => void;
   showAsteroids: boolean; setShowAsteroids: (b: boolean) => void;
   here: Place | null; setHere: (p: Place | null) => void;
+  /** Sabah özeti bildirimi (telefon uygulaması) */
+  daily: DailySettings; setDaily: (d: DailySettings) => void;
   people: Profile[];
   activeId: string | null; setActiveId: (id: string) => void;
   profile: Profile | null;
@@ -43,6 +46,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<ThemeMode>('dark');
   const [showAsteroids, setShowAsteroids] = useState(true);
   const [here, setHere] = useState<Place | null>(null);
+  const [daily, setDaily] = useState<DailySettings>({ on: false, h: 8, m: 30 });
   const [people, setPeople] = useState<Profile[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -60,6 +64,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setTheme(d.themeV === 4 && d.theme ? d.theme : 'dark');
         if (typeof d.showAsteroids === 'boolean') setShowAsteroids(d.showAsteroids);
         if (d.here) setHere(d.here);
+        if (d.daily) setDaily(d.daily);
         let ps: Profile[] = d.people ?? [];
         if (!ps.length && d.profile) ps = [{ id: newId(), ...d.profile }]; // eski sürümden geçiş
         setPeople(ps);
@@ -69,8 +74,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (ready) AsyncStorage.setItem(KEY, JSON.stringify({ lang, hs, zodiac, theme, themeV: 4, showAsteroids, here, people, activeId })).catch(() => {});
-  }, [ready, lang, hs, zodiac, theme, showAsteroids, here, people, activeId]);
+    if (ready) AsyncStorage.setItem(KEY, JSON.stringify({ lang, hs, zodiac, theme, themeV: 4, showAsteroids, here, daily, people, activeId })).catch(() => {});
+  }, [ready, lang, hs, zodiac, theme, showAsteroids, here, daily, people, activeId]);
 
   const opts = useMemo(() => ({ houseSystem: hs, zodiac }), [hs, zodiac]);
   const profile = people.find(p => p.id === activeId) ?? null;
@@ -100,7 +105,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <Ctx.Provider value={{
-      ready, lang, setLang, hs, setHs, zodiac, setZodiac, theme, setTheme, showAsteroids, setShowAsteroids, here, setHere,
+      ready, lang, setLang, hs, setHs, zodiac, setZodiac, theme, setTheme, showAsteroids, setShowAsteroids, here, setHere, daily, setDaily,
       people, activeId, setActiveId: (id: string) => setActiveId(id), profile, setProfile, addPerson, removePerson,
       chart, opts, chartOf, location, s: STRINGS[lang],
     }}>
