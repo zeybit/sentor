@@ -197,13 +197,15 @@ export function marsLine(p: P, kind: Kind, you: boolean): string { return MARS[p
 const houseOf = (c: Chart, lon: number): number => { for (let i = 0; i < 12; i++) { const a = c.cusps[i], b = c.cusps[(i + 1) % 12]; const d = norm(lon - a), w = norm(b - a); if (d < w) return i + 1; } return 1; };
 const timed = (c: Chart) => c.asc !== null && c.cusps.length === 12;
 /** Sinastri ev bindirmesi: diğer kişinin gezegeni okuyan kişinin hangi evine düşüyor */
-const OV_PLANET: Record<string, string> = { sun: 'varlığı', moon: 'duyguları', venus: 'sevgisi ve çekiciliği', mars: 'arzusu ve öfkesi', saturn: 'ciddiyeti ve sınırları', pluto: 'yoğunluğu ve kontrol isteği' };
+const OV_PLANET: Record<string, string> = { mercury: 'konuşma ve düşünme biçimi', jupiter: 'cömertliği ve iyimserliği', sun: 'varlığı', moon: 'duyguları', venus: 'sevgisi ve çekiciliği', mars: 'arzusu ve öfkesi', saturn: 'ciddiyeti ve sınırları', pluto: 'yoğunluğu ve kontrol isteği' };
 const OV_HOUSE: string[] = [
   'kendini görme biçimini ve dışarıya gösterdiğin yüzü', 'güven duygunu, paranı ve kendi değerini', 'konuşmalarını, mesajlarını ve gündelik düşüncelerini', 'evini, aile duygunu ve en korunaklı yerini',
   'aşkı, flörtü, keyfi ve oyun tarafını', 'gündelik düzenini, rutinlerini ve bedenini', 'ciddi ilişki ve ortaklık beklentini', 'en derin, en mahrem yerini: güveni, yakınlığı ve bırakamamayı',
   'inançlarını, ufkunu ve hayata bakışını', 'hedeflerini, kariyerini ve toplumdaki yerini', 'arkadaşlıklarını ve geleceğe dair umutlarını', 'bilinçaltını, kimseye anlatmadığın iç dünyanı',
 ];
 const OV_EFFECT: Record<string, string> = {
+  mercury: 'O bu alanda seninle en çok konuştu: aklını bu konularda meşgul etti, sözleri burada iz bıraktı.',
+  jupiter: 'O bu alanı büyüttü ve cesaretlendirdi: yanında burada daha umutlu, daha geniş hissettin; ama bazen fazla vaat de bu alandan geldi.',
   sun: 'O bu alanı aydınlattı: onun yanında bu yanın görünür oldu, ama ilişkinin merkezine de onun varlığı yerleşti.',
   moon: 'O bu alana duygusal olarak yerleşti: burada onun ruh hâlini kendi ruh hâlin gibi taşıdın.',
   venus: 'O bu alanı ısıttı ve tatlandırdı: çekim en çok buradan geldi, onu en çok burada özledin.',
@@ -211,9 +213,9 @@ const OV_EFFECT: Record<string, string> = {
   saturn: 'O bu alana ağırlık ve sınır getirdi: burada kendini sınanmış, kısıtlanmış, yetersiz hissettin; ama bağ da en çok burada ciddileşti.',
   pluto: 'O bu alanı derinden sarstı: burada kontrol, kıskançlık ve bırakamama hissi doğdu; bu alan onunla tamamen değişti.',
 };
-const OV_FOR: Record<Kind, string[]> = { start: ['venus', 'sun', 'moon', 'mars'], breakup: ['saturn', 'pluto', 'mars', 'moon'], reunion: ['moon', 'venus', 'sun'] };
-const NMG: Record<string, string> = { sun: 'Güneş’i', moon: 'Ay’ı', venus: 'Venüs’ü', mars: 'Mars’ı', saturn: 'Satürn’ü', pluto: 'Plüton’u' };
-const gen = (w: string) => { const v = [...w.toLocaleLowerCase('tr')].reverse().find(ch => 'aıoueiöü'.includes(ch)) ?? 'e'; const h = ({ a: 'ı', ı: 'ı', o: 'u', u: 'u', e: 'i', i: 'i', ö: 'ü', ü: 'ü' } as Record<string, string>)[v]; return w + '’' + ('aıoueiöü'.includes(w[w.length - 1].toLocaleLowerCase('tr')) ? 'n' : '') + h + 'n'; };
+const OV_FOR: Record<Kind, string[]> = { start: ['venus', 'sun', 'moon', 'mars', 'jupiter', 'mercury', 'saturn', 'pluto'], breakup: ['saturn', 'pluto', 'mars', 'moon', 'mercury', 'sun', 'venus', 'jupiter'], reunion: ['moon', 'venus', 'jupiter', 'sun', 'mercury', 'mars', 'saturn', 'pluto'] };
+const NMG: Record<string, string> = { mercury: 'Merkür’ü', jupiter: 'Jüpiter’i', sun: 'Güneş’i', moon: 'Ay’ı', venus: 'Venüs’ü', mars: 'Mars’ı', saturn: 'Satürn’ü', pluto: 'Plüton’u' };
+const gen = (w: string) => { if (!/[aıoueiöüâîû]/i.test(w)) return w + '’nin'; const v = [...w.toLocaleLowerCase('tr')].reverse().find(ch => 'aıoueiöü'.includes(ch)) ?? 'e'; const h = ({ a: 'ı', ı: 'ı', o: 'u', u: 'u', e: 'i', i: 'i', ö: 'ü', ü: 'ü' } as Record<string, string>)[v]; return w + '’' + ('aıoueiöü'.includes(w[w.length - 1].toLocaleLowerCase('tr')) ? 'n' : '') + h + 'n'; };
 /** Okuyan kişinin evlerine diğer kişinin gezegenleri: olay türüne uygun, daha önce kullanılmamış en anlamlı bindirme */
 export function overlayLine(me: P, other: P, kind: Kind, used: Set<string>): { text: string; note: string } | null {
   if (!timed(me.chart)) return null;
@@ -238,7 +240,7 @@ export function dscMatch(me: P, other: P): { text: string; note: string } | null
 }
 
 const HOUSE3 = ['benlik ve dış görünüş', 'güven, para ve öz değer', 'iletişim ve gündelik düşünce', 'ev, aile ve iç güvenlik', 'aşk, flört ve keyif', 'gündelik düzen ve beden', 'ciddi ilişki ve ortaklık', 'derin bağ, mahremiyet ve kriz', 'inanç ve ufuk', 'kariyer ve toplumdaki yer', 'arkadaşlık ve gelecek umutları', 'bilinçaltı ve gizli iç dünya'];
-const EFFECT3: Record<string, string> = { sun: 'Bu alanı aydınlatır, görünür kılar.', moon: 'Bu alana duygusal olarak yerleşir.', venus: 'Bu alanı ısıtır; çekim en çok buradan gelir.', mars: 'Bu alanı ateşler; arzu da sürtüşme de buradan çıkar.', saturn: 'Bu alana ağırlık ve sınır getirir; burada sınanmışlık hissi doğar.', pluto: 'Bu alanı derinden sarsar; kontrol ve bırakamama burada başlar.' };
+const EFFECT3: Record<string, string> = { mercury: 'Bu alanda en çok konuşulur, akıl burada meşgul olur.', jupiter: 'Bu alanı büyütür, umut verir; bazen fazla vaat de buradan gelir.', sun: 'Bu alanı aydınlatır, görünür kılar.', moon: 'Bu alana duygusal olarak yerleşir.', venus: 'Bu alanı ısıtır; çekim en çok buradan gelir.', mars: 'Bu alanı ateşler; arzu da sürtüşme de buradan çıkar.', saturn: 'Bu alana ağırlık ve sınır getirir; burada sınanmışlık hissi doğar.', pluto: 'Bu alanı derinden sarsar; kontrol ve bırakamama burada başlar.' };
 /** Ayrıntılı rapor için üçüncü şahıs, kısa ev bindirmesi */
 export function overlayLine3(me: P, other: P, kind: Kind): { tech: string; text: string } | null {
   if (!timed(me.chart)) return null;
