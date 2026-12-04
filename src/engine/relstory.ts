@@ -5,6 +5,7 @@ import type { BodyId, Chart } from './astro';
 import { computeChart, bodyLon, norm, angleDiff, PLANETS, SIGN_RULERS } from './astro';
 import { compositeChart } from './techniques';
 import { SIGNS } from '../content/base';
+import { personalReact, kindOf, patternNames } from './relstoryPersonal';
 
 export type EvType = 'meet' | 'firstMove' | 'firstDate' | 'start' | 'breakup' | 'reunion';
 export interface RelEvent { id: string; type: EvType; date: string; time?: string; place?: { label: string; lat: number; lon: number; tz: string } }
@@ -129,7 +130,7 @@ export function lovePatterns(p: Person): Pattern[] {
   hit('venus', 'saturn', HARD, x => ({ w: 3, tech: aTxtP(x, c), text: 'Sevgiyi göstermekte zorlanır; yakınlık arttıkça soğuklaşır ve mesafe koyar. Reddedilme korkusu sevgiyi hesaba çevirir.', voice: 'Fazla açılırsam kaybederim.', truth: `${N} sevgiyi göstermekte cimridir. Bu soğukluk karşısındakinden değil, kendi korkusundan gelir ve kendiliğinden geçmez.` }));
   hit('venus', 'uranus', HARD, x => ({ w: 3, tech: aTxtP(x, c), text: 'Bağlanma ile özgürlük arasında gider gelir. İlişki ciddileştiği anda soğur ya da ani bir kopuş yaratır.', voice: 'Boğuluyorum, nefes almam lazım.', truth: `${N} bağlandıkça kaçar. Bu bir dönem meselesi değil, doğuştan gelen kalıbı.` }));
   hit('moon', 'uranus', HARD, x => ({ w: 3, tech: aTxtP(x, c), text: 'Duygusal baskı hissettiğinde kaçar; bir gün çok yakın, ertesi gün ulaşılmaz.', voice: 'Bana bu kadar yüklenme.', truth: `${N} baskı altında kalınca kaçar. Bu karşısındakinin suçu değil, onun kalıbı; tekrar eder.` }));
-  hit('venus', 'neptune', [...HARD, 'quincunx'], x => ({ w: 3, tech: aTxtP(x, c), text: 'Sevdiğini idealize eder; gerçek kişiyi değil, kafasındaki kişiyi sever. Hayal kırıklığı bu açının kaderidir.', voice: 'Aslında öyle biri değil, değişecek.', truth: `${N} karşısındakini olduğu kişi olarak değil, olmasını istediği kişi olarak sever.` }));
+  hit('venus', 'neptune', [...HARD, 'quincunx'], x => ({ w: 3, tech: aTxtP(x, c), text: 'Sevdiğini idealize eder; gerçek kişiyi değil, kafasındaki kişiyi sever. Hayal kırıklığı bu kalıbın kaçınılmaz parçasıdır.', voice: 'Aslında öyle biri değil, değişecek.', truth: `${N} karşısındakini olduğu kişi olarak değil, olmasını istediği kişi olarak sever.` }));
   hit('venus', 'pluto', HARD, x => ({ w: 3, tech: aTxtP(x, c), text: 'Ya hep ya hiç. Sevdiğinde sahiplenir, kıskanır, kontrol etmek ister; ayrılıkları da yakıp yıkarak yaşar.', voice: 'Ya tamamen benimsin ya hiç.', truth: `${N} sevdiğinde kontrol eder. Kıskançlık bu ilişkide yan etki değil, merkezde.` }));
   hit('moon', 'pluto', HARD, x => ({ w: 3, tech: aTxtP(x, c), text: 'Duyguları yoğun ve takıntılı; terk edilme korkusu güç mücadelesine dönüşür.', voice: 'Beni bırakmadan ben bırakmalıyım.', truth: `${N} terk edilmekten korktuğu için önce kendisi güç kurar; bu da ilişkiyi zehirler.` }));
   hit('mars', 'pluto', HARD, x => ({ w: 2, tech: aTxtP(x, c), text: 'Öfkesi derin ve patlayıcı; tartışmalar kolayca güç savaşına döner, kimse geri adım atmaz.', truth: `${N} kavgada kazanmak ister; uzlaşma onun için yenilgi gibidir.` }));
@@ -291,26 +292,14 @@ export function readEvent(ev: RelEvent, ec: Chart, me: Person, partner: Person |
   const touch = natalTouches(ec, me, EV_LABEL[ev.type]);
   secs.push({ emoji: '🎯', title: `${gen(me.name)} haritasında bu an`, items: touch.length ? touch : [{ tech: '3° içinde sıkı temas yok', text: `Bu olay ${gen(me.name)} doğum haritasındaki kişisel noktalara sıkı değmiyor; onu içten sarsan bir an değil, dışarıdan yaşadığı bir an.` }] });
 
-  // Kadın ve erkek nasıl hissetmiş (olay haritasında kadın: Ay + Venüs, erkek: Güneş + Mars)
-  const feel = (id: BodyId) => {
-    const xs = asp.filter(x => (x.a === id || x.b === id) && x.orb <= 5).slice(0, 2);
-    return xs.map(x => ({ tech: aTxtP(x, ec), text: describe(id, x, mercRx) }));
-  };
-  const seenA = new Set<string>();
-  const uniq = (xs: Item[]) => xs.filter(i => { const k = i.tech; if (seenA.has(k)) return false; seenA.add(k); return true; });
-  const withVoice = (xs: Item[], v: string) => xs.map((i, k) => (k === 0 ? { ...i, voice: i.voice ?? v } : i));
-  const wItems: Item[] = uniq([...feel('moon'), ...feel('venus')]);
-  if (!wItems.length) wItems.push({ tech: `Ay ${where(ec, 'moon')}, Venüs ${where(ec, 'venus')}`, text: `${woman ? woman.name : 'Kadın taraf'} için sıkı bir açı yok; duygusal tepki sessiz ve içe dönük.` });
-  if (woman && woman !== me) { const tr = transitsTo(ec, woman.chart, woman.name); if (tr) wItems.push(tr); }
-  if (assumed && assumed === woman) wItems.push({ tech: 'Not', text: `${gen(assumed.name)} cinsiyeti girilmediği için onu Ay ve Venüs üzerinden okudum. Ayarlar’dan cinsiyet eklersen yorum netleşir.` });
-  secs.push({ emoji: '👩', title: `${woman ? woman.name : 'Kadın taraf'} nasıl hissetmiş?`, items: withVoice(wItems, voiceFor('f', ev.type, outer)) });
-  seenA.clear();
-  const mItems: Item[] = uniq([...feel('sun'), ...feel('mars')]);
-  if (!mItems.length) mItems.push({ tech: `Güneş ${where(ec, 'sun')}, Mars ${where(ec, 'mars')}`, text: `${man ? man.name : 'Erkek taraf'} için sıkı bir açı yok; olayı dışarıdan sakin yaşamış görünür.` });
-  if (man && man !== me) { const tr = transitsTo(ec, man.chart, man.name); if (tr) mItems.push(tr); }
-  if (assumed && assumed === man) mItems.push({ tech: 'Not', text: `${gen(assumed.name)} cinsiyeti girilmediği için onu Güneş ve Mars üzerinden okudum. Ayarlar’dan cinsiyet eklersen yorum netleşir.` });
-  secs.push({ emoji: '👨', title: `${man ? man.name : 'Erkek taraf'} nasıl hissetmiş?`, items: withVoice(mItems, voiceFor('m', ev.type, outer)) });
-  if (man === me) { const n = secs.length; [secs[n - 2], secs[n - 1]] = [secs[n - 1], secs[n - 2]]; }
+  // Her kişi olayı kendi doğum haritasıyla yaşar: olay anının gökyüzü ikisi için aynıdır, farkı doğum haritaları yaratır
+  const skipPat = new Set<string>();
+  for (const ps of [me, partner].filter(Boolean) as Person[]) {
+    const r = personalReact(ps, kindOf(ev.type), skipPat);
+    const items: Item[] = [...r.items];
+    if (ps !== me) { const tr = transitsTo(ec, ps.chart, ps.name); if (tr) items.push(tr); }
+    secs.push({ emoji: ps === me ? '🫀' : '💭', title: `${ps.name} nasıl hissetmiş?`, items });
+  }
 
   // O anda gökyüzü: retrolar, duraklar, Ay fazı, 1. ve 7. ev yöneticileri
   const now: Item[] = [];
@@ -673,12 +662,14 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
   const acts: Act[] = [];
   const truths: string[] = [];
   const persons = [me, partner].filter(Boolean) as Person[];
+  const kindSeen = new Set<string>(), patSeen = new Set<string>(), synUsed = new Set<string>(), lpUsed = new Set<string>();
+  const syn = partner ? synastryHonest(me, partner) : null;
   const sceneSeen = new Map<string, number>(), moodSeen = new Set<string>(), phaseSeen = new Set<string>(), retroSeen = new Set<string>(), spotSeen = new Map<string, number>();
   groups.forEach((g, gi) => {
     let usedContrast = false;
     const paras: string[] = [], notes: string[] = [];
     const titles: string[] = [], intros: string[] = [];
-    const p1: string[] = [], p2: string[] = [], p3: string[] = [];
+    const p1: string[] = [], p2: string[] = [], p3: string[] = [], p4: string[] = [];
     for (const [ei, { ev, c }] of g.entries()) {
       const k = seenType[ev.type] = (seenType[ev.type] ?? 0) + 1;
       titles.push(ACT_TITLE[ev.type][Math.min(k, 2) - 1]);
@@ -736,6 +727,22 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
           : (n === 0 ? `${ps.name} için de sıradan bir an değildi: ${NATAL_SPOT3[h.b as string] ?? 'özü'} doğrudan etkilendi${hardH ? '; tepkisi bu yüzden sert ya da kapalı olmuş olabilir.' : '.'}` : `${ps.name} tarafında da yine aynı yer sınandı.`));
         notes.push(`${EV_LABEL[ev.type]}: olay ${poss(NM[h.a])} ${ASP_TR[h.type]} ${gen(ps.name)} doğum ${poss(NM[h.b])} (${orbTxt(h.orb)})`);
       }
+      // iki kişinin bu anı kendi haritasıyla nasıl yaşadığı (her türden ilk olayda Ay/Venüs tepkisi, sonrakilerde aradaki dinamik)
+      if (ei === 0) {
+        const kd = kindOf(ev.type);
+        for (const ps of persons) {
+          const key = (ps === me ? 'me:' : 'p:') + kd;
+          if (!kindSeen.has(key)) { kindSeen.add(key); p4.push(personalReact(ps, kd, patSeen, ps === me).para); continue; }
+          // aynı türden ikinci olay: aynı tepkiyi tekrarlamak yerine kişinin kullanılmamış aşk kalıbı
+          const usedPairs = [...patSeen].map(patternNames).filter((x): x is [string, string] => !!x);
+          const lp = lovePatterns(ps).find(x => !JARGON.test(x.text) && !lpUsed.has(x.text) && !usedPairs.some(([a, b]) => x.tech.includes(a) && x.tech.includes(b)));
+          if (lp) { lpUsed.add(lp.text); p4.push(ps === me ? `Bu perdede haritandaki başka bir kalıp öne çıktı. Böyle bir haritası olan biri ${lowFirst(lp.text)}` : `${ps.name} tarafında da başka bir kalıp öne çıktı: ${lowFirst(lp.text)}`); notes.push(`${ps.name}: ${lp.tech}`); }
+        }
+        if (syn) {
+          const pool = [...(kd === 'breakup' ? syn.rub : syn.pull), ...(kd === 'breakup' ? syn.pull : syn.rub)].filter(x => !JARGON.test(x.text) && !synUsed.has(x.text));
+          if (pool[0]) { synUsed.add(pool[0].text); const t = persons.some(q => pool[0].text.startsWith(q.name)) ? pool[0].text : lowFirst(pool[0].text); p4.push(`İkinizin haritaları arasındaki dinamik de buna eklendi: ${t}`); notes.push(`Sinastri: ${pool[0].tech}`); }
+        }
+      }
       // önceki perdelerle sebep–sonuç bağı
       const prev = sorted.filter(x => x.c.utc < c.utc && x.ev.date !== ev.date);
       for (const pv of prev.slice(-3).reverse()) {
@@ -756,6 +763,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
     paras.push(dd(p1).join(' '));
     if (p2.length) paras.push(dd(p2).slice(0, 3).join(' '));
     if (p3.length) paras.push(dd(p3).slice(0, 3).join(' '));
+    for (const x of dd(p4)) paras.push(x);
     const ttl = [...new Set(titles)].join(' ve ');
     const summary = g.map(({ ev }) => `${EV_LABEL[ev.type]} · ${ev.date}${ev.time ? ' ' + ev.time : ''}${ev.place ? ' · ' + ev.place.label.split(',')[0] : ''}`).join('  |  ');
     acts.push({ act: gi + 1, title: `${gi + 1}. Perde: ${ttl}`, summary, paras: paras.map(p => p.trim()).filter(Boolean), notes });
@@ -763,12 +771,17 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
 
   // genel sentez
   const cnt = themes.reduce((m, t) => m.set(t, (m.get(t) ?? 0) + 1), new Map<string, number>());
+  // çiftin kendi haritaları arasındaki ağır temaslar başlığı belirlemede olaylardan daha ağır basar (aynı tarihler farklı çiftlere aynı başlığı vermesin)
+  if (partner) {
+    const heavyP: Pt[] = ['saturn', 'pluto', 'uranus', 'neptune'], pers: Pt[] = ['sun', 'moon', 'venus', 'mars'];
+    for (const [x, y] of [[me.chart, partner.chart], [partner.chart, me.chart]]) for (const h of cross(x, heavyP, y, pers, HARD, 4)) cnt.set(h.a as string, (cnt.get(h.a as string) ?? 0) + 2);
+    if (cross(me.chart, ['venus', 'mars'], partner.chart, ['venus', 'mars'], ['conjunction', 'opposition', 'square'], 4).some(h => h.a !== h.b)) cnt.set('mars', (cnt.get('mars') ?? 0) + 2);
+  }
   const dom = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
   const core: string[] = [];
   const pats = persons.map(p => ({ p, list: lovePatterns(p).filter(x => !JARGON.test(x.text)) }));
   const meLine = pats[0]?.list.slice(0, 2).map(x => firstSent(x.text)).join(' ');
-  if (partner) {
-    const syn = synastryHonest(me, partner);
+  if (partner && syn) {
     const pLine = pats[1]?.list.slice(0, 2).map(x => firstSent(x.text)).join(' ');
     core.push(`${syn.ps >= syn.rs + 4 ? 'Aranızdaki çekim gerçek ve güçlü; sizi birbirinize iten şey sıradan bir merak değil.' : syn.rs >= syn.ps + 4 ? 'Aranızda çekimden çok sürtünme var; birbirinize dokundukça bir yerler acıyor.' : 'Aranızda hem güçlü bir çekim hem de güçlü bir sürtünme var: böyle bağlar kolay bitmez ama sürekli acıtır.'} ${meLine ? `${me.name} tarafında: ${meLine}` : ''} ${pLine ? `${partner.name} tarafında: ${pLine}` : ''}`.trim());
   } else if (meLine) core.push(`Bu hikâyede değişmeyen şey senin aşk kalıbın: ${meLine} Karşına kim çıkarsa çıksın, bu kalıp hikâyeye yön veriyor.`);
