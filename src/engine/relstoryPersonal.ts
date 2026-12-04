@@ -92,7 +92,18 @@ const KI: Record<Kind, number> = { start: 0, breakup: 1, reunion: 2 };
 const deg = (lon: number) => `${SIGNS[Math.floor(norm(lon) / 30)].tr} ${Math.floor(norm(lon) % 30)}°`;
 
 /** Kişinin olayı nasıl yaşadığı: ilk duygusal tepki (Ay), sevgiyi gösterme biçimi (Venüs) ve tetiklenen doğum kalıbı */
-export function personalReact(p: P, kind: Kind, skipPatterns: Set<string> = new Set(), you = false): { items: PItem[]; para: string; voice: string } {
+// Paragraf içi geçişler: her perdede aynı kalıp tekrar etmesin diye sırayla dönen söyleyişler
+const rot = (pool: string[], said: Set<string>, key: string): string => {
+  let x = pool.find(v => !said.has(key + v));
+  if (!x) { for (const v of pool) said.delete(key + v); x = pool[1] ?? pool[0]; }
+  said.add(key + x); return x;
+};
+const MOON_OPEN = ['Duygusal olarak', 'İçinde olan şuydu:', 'Önce duygular geldi:'];
+const DEEP_YOU = ['Derinde ise haritandaki bir kalıp çalışıyordu:', 'Bunun altında haritandaki bir kalıp vardı:', 'Haritandaki bir kalıp da devreye girdi:'];
+const DEEP_3 = ['Derinde ise haritasındaki bir kalıp çalışıyordu:', 'Bunun altında haritasındaki bir kalıp vardı:', 'Haritasındaki bir kalıp da devreye girdi:'];
+const OUT_YOU = ['Davranışına yansıyan ise şuydu:', 'Dışarıdan görünen ise şuydu:', 'Bunu dışarıya şöyle yansıttın:'];
+const OUT_3 = ['Davranışına yansıyan ise şuydu:', 'Dışarıdan görünen ise şuydu:', 'Bunu dışarıya şöyle yansıttı:'];
+export function personalReact(p: P, kind: Kind, skipPatterns: Set<string> = new Set(), you = false, said: Set<string> = new Set()): { items: PItem[]; para: string; voice: string } {
   const c = p.chart, k = KI[kind];
   const ms = c.positions.moon.sign, vs = c.positions.venus.sign;
   const [moonTxt, voice] = MOON[ms][k];
@@ -114,11 +125,12 @@ export function personalReact(p: P, kind: Kind, skipPatterns: Set<string> = new 
     ? (you ? 'Ama içinde büyüyen bu yoğunluk dışarıya çoğu zaman tersinden yansıdı:' : 'Ama içindeki bu yoğunluk dışarıya çoğu zaman tersinden yansıdı:')
     : held && marsOut
       ? (you ? 'Yine de içerideki bu temkin, dışarıdan bambaşka görünebildi:' : 'Yine de içerideki bu temkin, dışarıdan bambaşka görünebildi:')
-      : (you ? 'Davranışına yansıyan ise şuydu:' : 'Davranışına yansıyan ise şuydu:');
-  const deep = pat ? ` ${you ? 'Derinde ise haritandaki bir kalıp çalışıyordu:' : 'Derinde ise haritasındaki bir kalıp çalışıyordu:'} ${low(you ? pat.you[k] : pat.lines[k])}` : '';
+      : rot(you ? OUT_YOU : OUT_3, said, you ? 'oy' : 'o3');
+  const deep = pat ? ` ${rot(you ? DEEP_YOU : DEEP_3, said, you ? 'dy' : 'd3')} ${low(you ? pat.you[k] : pat.lines[k])}` : '';
+  const mo = rot(MOON_OPEN, said, you ? 'my' : 'm3');
   const para = you
-    ? `Senin tarafında: Duygusal olarak ${low(MOON_YOU[ms][k])} ${VENUS_YOU[vs][k]}${deep} ${bridge} ${low(mars)}`
-    : `${p.name} tarafında ise: Duygusal olarak ${low(moonTxt)}${deep} ${bridge} ${low(mars)}`;
+    ? `Senin tarafında: ${mo} ${low(MOON_YOU[ms][k])} ${VENUS_YOU[vs][k]}${deep} ${bridge} ${low(mars)}`
+    : `${p.name} tarafında ise: ${mo} ${low(moonTxt)}${deep} ${bridge} ${low(mars)}`;
   return { items, para, voice };
 }
 

@@ -582,7 +582,7 @@ const SCENE: Record<string, [string, string, string, string]> = {
   'venus|uranus': ['Heyecan da huzursuzluk da aynı anda geldi: elektrik gibi bir çekim ama ayağın yere basmadığı bir zemin.', 'Sıra dışı, ferahlatıcı bir çekim; kalıpların dışına çıkıldı.', 'Yakınlık isteğiyle özgürlük ihtiyacı birbirini itti.', 'Beklenmedik, şimşek gibi bir çekim; ne kadar süreceği belirsiz.'],
   'moon|uranus': ['Duygular ani iniş çıkışlar yaptı; bir an yakın, bir an uzak.', 'Duygusal bir ferahlık vardı; içten gelen rahatça yaşanabildi.', 'Havada adı konamayan bir huzursuzluk vardı.', 'Duygular aniden değişti; dün hissedilen bugün geçerli değildi.'],
   'mars|uranus': ['Kimsenin beklemediği bir anda gelen, özgürlük ihtiyacıyla panik duygusunun karıştığı ani bir fren ve kopuş yaşandı.', 'Cesur, beklenmedik bir adım atıldı; içgüdüye güvenildi.', 'Hareket etme isteği vardı ama nereye gidileceği belli değildi.', 'Düşünmeden atılan ani bir adım; sonrası belirsiz.'],
-  'sun|uranus': ['Biri kendine alan açmak için aniden geri çekildi.', 'Kalıpların kırıldığı, insanın kendisi olabildiği bir an.', 'Kişinin kendisi olmasıyla ilişkinin ondan istediği arasında bir sıkışma vardı.', 'Hayat aniden yön değiştirdi.'],
+  'sun|uranus': ['Biri kendine alan açmak için aniden geri çekildi.', 'Kalıpların kırıldığı, insanın kendisi olabildiği bir an.', 'Kendin olmak ile ilişkinin beklentileri arasında bir sıkışma vardı.', 'Hayat aniden yön değiştirdi.'],
   'venus|neptune': ['Karşınızdakini olduğu gibi değil, görmek istediğiniz gibi gördüğünüz bir sis vardı.', 'Masalsı, şefkatli bir yakınlık; kelimelere gerek kalmadan anlaşıldığınız hissi.', 'Hayal ettiğin ile yaşadığın arasında küçük ama sürekli bir boşluk vardı.', 'Büyülü ama bulanık bir an; ne yaşandığı ancak sonradan anlaşılacaktı.'],
   'moon|neptune': ['Neyin gerçek neyin hayal olduğu karıştı; duygular bulanıklaştı.', 'Sezgiler çok güçlüydü; söylenmeyen de hissedildi.', 'Ne hissedildiği tam bilinemedi.', 'Duygular sis gibi her yere yayıldı.'],
   'mercury|neptune': ['Söylenenler yanlış anlaşıldı; mesajlar farklı yorumlandı.', 'Kelimeler şiir gibiydi; söylenenden fazlası anlaşıldı.', 'Ne dendiği ile ne anlaşıldığı ayrı kaldı.', 'Konuşmalar belirsizdi; kimse net konuşmadı.'],
@@ -625,7 +625,7 @@ const timeMood = (t?: string) => {
   if (isNaN(h)) return '';
   if (h < 5) return 'Gecenin en sessiz saatlerindeydi; dünyadan saklı, yoğun ve biraz yalnız bir an.';
   if (h < 10) return 'Sabahın erken saatindeydi; günün henüz başlamadığı, kararların net olduğu bir an.';
-  if (h < 18) return 'Gün ışığındaydı; açık, sosyal, ayakları yere basan bir an.';
+  if (h < 18) return 'Gün ışığındaydı; açık, sosyal, herkesin gözü önünde bir an.';
   if (h < 22) return 'Akşamın yumuşak saatlerindeydi; günün yükünün bırakıldığı, kalbin açıldığı bir an.';
   return 'Gece yarısına doğruydu; gizli, yoğun ve dışarıya kapalı bir an.';
 };
@@ -658,7 +658,7 @@ const daDe = (n: string) => { const v = [...n.toLocaleLowerCase('tr')].reverse()
 const P_TOUCH = ['{n} için bu sıradan bir an değildi: {s} doğrudan etkilendi', '{n} bunu derinden hissetti: {s} sarsıldı', 'Bu an {n} için hassas bir yere dokundu: {s}', '{n} tarafında {s} hareketlendi'];
 const LINK_END_SAME = ['Hikâye kendini tekrar ediyordu.', 'Aynı sahne, farklı bir günde yeniden oynandı.', 'Kapanmamış bir şey geri gelmişti.'];
 const LINK_END_HARD = ['O gün ekilen tohum burada filizlendi.', 'O gün başlayan gerilim burada karşılığını buldu.', 'O günden kalan soru burada sertleşti.'];
-const SYN_OPEN = ['İkinizin haritaları arasındaki bağ da buna eklendi:', 'Bunun arkasında haritalarınız arasındaki şu dinamik vardı:', 'Aranızdaki çekimin ve sürtünmenin kaynağı da buradaydı:', 'Haritalarınızı yan yana koyunca bu perdeyi açıklayan şey şu:', 'Bir de ikinizin arasındaki şu kalıp işin içindeydi:', 'Haritalarınız bu anı şöyle besledi:'];
+const SYN_OPEN = ['İkinizin haritaları arasındaki bağ da buna eklendi:', 'Bunun arkasında haritalarınız arasındaki şu dinamik vardı:', 'Aranızdaki çekimin ve sürtünmenin kaynağı da buradaydı:', 'Haritalarınızı yan yana koyunca bu perdeyi açıklayan şey şu:', 'Bir de ikinizin arasındaki şu kalıp işin içindeydi:', 'Haritalarınız bu anı şöyle besledi:', 'Bunun bir nedeni de aranızdaki şu bağdı:', 'Arka planda yine haritalarınız arasındaki bağ çalışıyordu:'];
 const ME_OPEN = ['Sen bu anı şöyle yaşadın:', 'Senin tarafında:', 'Senin içinden geçenler başkaydı:', 'Sen ise kendi haritanla yaşadın bunu:'];
 const P_OPEN = ['{n} tarafında ise:', '{n} bunu başka türlü yaşadı:', '{n} cephesinde durum farklıydı:', '{n} ise kendi yolundan geçti:'];
 const pickOnce = (pool: string[], used: Set<string>): string | null => { const x = pool.find(v => !used.has(v)); if (x) used.add(x); return x ?? null; };
@@ -673,7 +673,7 @@ const START_OVERRIDE: Record<string, string> = {
   'mars|saturn': 'Bir adım atılmak istendi ama içten bir fren de vardı; cesaret ile çekingenlik aynı anda konuştu.',
 };
 const PHASE_AGAIN: Record<string, string> = {
-  new: 'Yine her şeyin sıfırdan başladığı bir andı.', crescent: 'Yine yeni bir heyecan ile eski alışkanlıklar arasında kalındı.', first: 'Yine bir karar anıydı.',
+  new: 'Yine Ay’ın karanlık evresiydi: bir şey biterken başka bir şey henüz tohum hâlindeydi.', crescent: 'Yine yeni bir heyecan ile eski alışkanlıklar arasında kalındı.', first: 'Yine bir karar anıydı.',
   gibbous: 'Yine “doğru mu yapıyoruz?” sorusu içten içe soruluyordu.', full: 'Yine her şeyin görünür olduğu bir andı.', disseminating: 'Yine yaşananların sindirildiği bir evreydi.',
   last: 'Yine bir şeyin bırakılması gerektiği hissediliyordu.', balsamic: 'Ve yine bir döngünün kapanış anıydı; bu ilişki hep kapanışlarda yeniden başlıyordu.',
 };
@@ -699,6 +699,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
   const sceneSeen = new Map<string, number>(), moodSeen = new Set<string>(), phaseSeen = new Set<string>(), retroSeen = new Set<string>(), spotSeen = new Map<string, number>();
   groups.forEach((g, gi) => {
     let usedContrast = false;
+    let actTone: '' | 'dreamy' | 'sober' = '';
     const paras: string[] = [], notes: string[] = [];
     const titles: string[] = [], intros: string[] = [];
     const p1: string[] = [], p2: string[] = [], p3: string[] = [], p4: string[] = [];
@@ -728,6 +729,10 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
         notes.push(`${EV_LABEL[ev.type]}: ${aTxt(x)}`);
         const seen = sceneSeen.get(normS(sc)) ?? 0;
         if (seen >= 1) continue;
+        // aynı perdede birbirini yalanlayan iki sahne koyma (ör. "şiir gibi / bulanık" ile "ayakları yere basan / kimse kendini kandırmadı")
+        const dreamy = /şiir|sis|hayal|büyülü|bulanık|idealize/.test(sc), sober = /kandırmadı|ayakları yere|gerçekçi|olgun/.test(sc);
+        if ((dreamy && actTone === 'sober') || (sober && actTone === 'dreamy')) continue;
+        if (dreamy) actTone = 'dreamy'; else if (sober) actTone = 'sober';
         sceneSeen.set(normS(sc), seen + 1);
         const soft = cl === 'soft' || (cl === 'conj' && !MALEFIC.includes(x.a as string) && !MALEFIC.includes(x.b as string) && !/mesafe|ağır|yük|takıntı|öfke|sert|güç/.test(sc));
         if (ev.type === 'breakup' && soft && /çekim|yakınlık|şefkat|sıcak|rahat|umut/.test(sc)) sc = 'Ayrılırken bile ' + lowFirst(sc);
@@ -774,7 +779,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
           const you = ps === me;
           if (!kindSeen.has(key)) {
             kindSeen.add(key);
-            const pr = personalReact(ps, kd, patSeen, you).para.replace(/^Senin tarafında: |^.+? tarafında ise: /, '');
+            const pr = personalReact(ps, kd, patSeen, you, said).para.replace(/^Senin tarafında: |^.+? tarafında ise: /, '');
             const opn = you ? (pickOnce(ME_OPEN, said) ?? ME_OPEN[0]) : (pickOnce(P_OPEN, said) ?? P_OPEN[0]).replace('{n}', ps.name);
             p4.push(`${opn} ${pr}`);
             if (you && partner) {
@@ -836,7 +841,9 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
   const meLine = pats[0]?.list.slice(0, 2).map(x => firstSent(x.text)).join(' ');
   if (partner && syn) {
     const pLine = pats[1]?.list.slice(0, 2).map(x => firstSent(x.text)).join(' ');
-    core.push(`${syn.ps >= syn.rs + 4 ? 'Aranızdaki çekim gerçek ve güçlü; sizi birbirinize iten şey sıradan bir merak değil.' : syn.rs >= syn.ps + 4 ? 'Aranızda çekimden çok sürtünme var; birbirinize dokundukça bir yerler acıyor.' : 'Aranızda hem güçlü bir çekim hem de güçlü bir sürtünme var: böyle bağlar kolay bitmez ama sürekli acıtır.'} ${meLine ? `Senin haritanda öne çıkan kalıp şu: ${meLine}` : ''} ${pLine ? `${gen(partner.name)} haritasında ise: ${pLine}` : ''}`.trim());
+    const q = (l?: { text: string }[]) => (l ?? []).slice(0, 2).map(x => `“${firstSent(x.text).replace(/\.$/, '').replace(/“/g, '‘').replace(/”/g, '’')}”`).join(' ve ');
+    const meQ = q(pats[0]?.list), pQ = q(pats[1]?.list);
+    core.push(`${syn.ps >= syn.rs + 4 ? 'Aranızdaki çekim gerçek ve güçlü; sizi birbirinize iten şey sıradan bir merak değil.' : syn.rs >= syn.ps + 4 ? 'Aranızda çekimden çok sürtünme var; birbirinize dokundukça bir yerler acıyor.' : 'Aranızda hem güçlü bir çekim hem de güçlü bir sürtünme var: böyle bağlar kolay bitmez ama sürekli acıtır.'} ${meLine ? `Senin haritanda öne çıkan kalıplar: ${meQ}.` : ''} ${pLine ? `${gen(partner.name)} haritasında ise: ${pQ}.` : ''}`.trim());
   } else if (meLine) core.push(`Bu hikâyede değişmeyen şey senin aşk kalıbın: ${meLine} Karşına kim çıkarsa çıksın, bu kalıp hikâyeye yön veriyor.`);
   const nights = sorted.filter(e => timedOf(e.c) && nightOf(e.ev.time)).length;
   const c2: string[] = [];
