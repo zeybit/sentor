@@ -776,7 +776,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
             kindSeen.add(key);
             const pr = personalReact(ps, kd, patSeen, you).para.replace(/^Senin tarafında: |^.+? tarafında ise: /, '');
             const opn = you ? (pickOnce(ME_OPEN, said) ?? ME_OPEN[0]) : (pickOnce(P_OPEN, said) ?? P_OPEN[0]).replace('{n}', ps.name);
-            p4.push(`${opn} ${pr} ${marsLine(ps, kd, you)}`);
+            p4.push(`${opn} ${pr}`);
             if (you && partner) {
               if (gi === 0) { const dm = dscMatch(me, partner); if (dm) { p4.push(dm.text); notes.push(dm.note); } }
               const ov = overlayLine(me, partner, kd, ovUsed); if (ov) { p4.push(ov.text); notes.push(ov.note); }

@@ -103,9 +103,22 @@ export function personalReact(p: P, kind: Kind, skipPatterns: Set<string> = new 
   const pat = PATTERN.find(x => !skipPatterns.has(x.id) && hasHard(c, x.a, x.b));
   if (pat) { items.push({ tech: `${p.name} · doğum ${NM[pat.a]}–${NM[pat.b]} sert açısı`, text: pat.lines[k] }); skipPatterns.add(pat.id); }
   // hikâyeyi okuyan kişiye "sen" diliyle ve daha derin (Ay + Venüs + kalıp); diğer kişiye "o" diliyle ve kısa (Ay + kalıp)
+  // Ay = içte hissedilen, Venüs = sevgiyi gösterme, kalıp = derindeki eğilim, Mars = dışarıya yansıyan davranış.
+  // Kaynakları cümlede belli ederek yan yana koyuyoruz; çelişkili görünen iki eğilim uydurma bir uzlaştırmayla değil, iç/dış ayrımıyla anlatılır.
+  const low = (x: string) => x.charAt(0).toLocaleLowerCase('tr') + x.slice(1);
+  const mars = MARS[c.positions.mars.sign][k][you ? 1 : 0];
+  const marsOut = [0, 2, 4, 8].includes(c.positions.mars.sign); // Koç, İkizler, Aslan, Yay: dışa vuran
+  const marsIn = [3, 6, 9, 10, 11].includes(c.positions.mars.sign); // Yengeç, Terazi, Oğlak, Kova, Balık: içe çeken
+  const forceful = !!pat && ['map', 'vp', 'mp'].includes(pat.id), held = !!pat && ['ms', 'mas', 'sn', 'vs'].includes(pat.id);
+  const bridge = forceful && marsIn
+    ? (you ? 'Ama içinde büyüyen bu yoğunluk dışarıya çoğu zaman tersinden yansıdı:' : 'Ama içindeki bu yoğunluk dışarıya çoğu zaman tersinden yansıdı:')
+    : held && marsOut
+      ? (you ? 'Yine de içerideki bu temkin, dışarıdan bambaşka görünebildi:' : 'Yine de içerideki bu temkin, dışarıdan bambaşka görünebildi:')
+      : (you ? 'Davranışına yansıyan ise şuydu:' : 'Davranışına yansıyan ise şuydu:');
+  const deep = pat ? ` ${you ? 'Derinde ise haritandaki bir kalıp çalışıyordu:' : 'Derinde ise haritasındaki bir kalıp çalışıyordu:'} ${low(you ? pat.you[k] : pat.lines[k])}` : '';
   const para = you
-    ? `Senin tarafında: ${MOON_YOU[ms][k]} ${VENUS_YOU[vs][k]}${pat ? ' ' + pat.you[k] : ''}`
-    : `${p.name} tarafında ise: ${moonTxt}${pat ? ' ' + pat.lines[k] : ''}`;
+    ? `Senin tarafında: Duygusal olarak ${low(MOON_YOU[ms][k])} ${VENUS_YOU[vs][k]}${deep} ${bridge} ${low(mars)}`
+    : `${p.name} tarafında ise: Duygusal olarak ${low(moonTxt)}${deep} ${bridge} ${low(mars)}`;
   return { items, para, voice };
 }
 
