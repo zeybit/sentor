@@ -114,3 +114,61 @@ export const kindOf = (t: string): Kind => (t === 'breakup' ? 'breakup' : t === 
 
 /** Kullanılmış kalıbın gezegen adları (aynı kalıbın başka cümleyle tekrar anlatılmasını önlemek için) */
 export const patternNames = (id: string): [string, string] | null => { const x = PATTERN.find(q => q.id === id); return x ? [NM[x.a], NM[x.b]] : null; };
+
+// ---------------- perde açılışları: kişiye özel bağlam ----------------
+const YEAR = 365.2422 * 864e5;
+const MON = ['ocak', 'şubat', 'mart', 'nisan', 'mayıs', 'haziran', 'temmuz', 'ağustos', 'eylül', 'ekim', 'kasım', 'aralık'];
+const DAY = ['pazar', 'pazartesi', 'salı', 'çarşamba', 'perşembe', 'cuma', 'cumartesi'];
+/** Profeksiyon yılı: her yaş haritada bir evi öne çıkarır (yaş 0 = 1. ev). Okuyan kişi için ("sen") */
+const PROF: string[] = [
+  'Hayatının o yılı haritanda kendini yeniden tanımladığın bir yıldı: kim olduğun değişiyordu ve bu ilişki de o değişimin parçası oldu.',
+  'O yıl haritanda para, değer ve güven yılıydı: neye değer verdiğini sorguluyordun; bu ilişki de o sorunun içine düştü.',
+  'O yıl haritanda konuşmaların, mesajların ve yakın çevrenin yılıydı: hikâye sözlerle, yazışmalarla ilerledi.',
+  'O yıl haritanda ev, aile ve köklerin yılıydı: ilişki ister istemez aidiyet ve güven duygunla karıştı.',
+  'O yıl haritanda aşkın, flörtün ve keyfin yılıydı: kalbin yeni bir şeye her zamankinden daha açıktı.',
+  'O yıl haritanda gündelik düzenin, işin ve bedeninin yılıydı: ilişki rutinlerin, yorgunluğun ve sorumlulukların arasına sıkıştı.',
+  'O yıl haritanda tam olarak ilişkilerin yılıydı: biriyle karşılaşmaya, birine bağlanmaya ya da bir bağı sorgulamaya zaten hazırdın.',
+  'O yıl haritanda derin bağların, krizlerin ve kontrolün yılıydı: yüzeyde kalan hiçbir şey yaşanmadı.',
+  'O yıl haritanda uzakların, inançların ve büyük soruların yılıydı: ilişki sana hayata başka bir yerden baktırdı.',
+  'O yıl haritanda hedeflerin, kariyerin ve görünürlüğün yılıydı: ilişki ile hayattaki yönün aynı anda konuştu.',
+  'O yıl haritanda arkadaşların, grupların ve umutların yılıydı: bu hikâye bir çevrenin içinde, başkalarının gözü önünde yaşandı.',
+  'O yıl haritanda kapanışların, yalnızlığın ve içe dönüşün yılıydı: yaşananların bir kısmı kimseye anlatılmadan, içeride kaldı.',
+];
+/** Aynı yıl diğer kişi için kısa hâli ("o") */
+const PROF3: string[] = ['kendini yeniden tanımladığı bir yıldı', 'para ve değer sorgusunun yılıydı', 'konuşmaların ve yakın çevrenin yılıydı', 'ev ve aile meselelerinin yılıydı', 'aşka en açık olduğu yıldı', 'iş ve gündelik yükün ağır bastığı bir yıldı', 'ilişkilerin öne çıktığı bir yıldı', 'derin krizlerin ve dönüşümün yılıydı', 'uzakların ve büyük soruların yılıydı', 'kariyerin öne çıktığı bir yıldı', 'arkadaş çevresinin öne çıktığı bir yıldı', 'içe dönüşün ve kapanışların yılıydı'];
+const INTRO: Record<string, string[]> = {
+  meet: ['Her şey bir karşılaşmayla başladı.', 'Hikâyenin ilk sahnesi sıradan görünen bir karşılaşmaydı.', 'O gün yolların kesişti.'],
+  firstMove: ['İlk adım atıldı: o ilk mesaj, o ilk cesaret.', 'Birinin cesaret edip ilk mesajı attığı gün geldi.', 'Sessizlik o gün bozuldu: ilk adım atıldı.'],
+  firstDate: ['İlk buluşma geldi: ilk kıvılcımın, ilk gözlemin günü.', 'O gün ilk kez gerçekten baş başa kaldınız.', 'İlk buluşma: tanımaya değil, hissetmeye başladığınız gün.'],
+  start: ['İlişki adını koydu ve resmen başladı.', 'O gün “biz” demeye başladınız.', 'Belirsizlik bitti: ilişki adını aldı.'],
+  breakup: ['Ve ayrılık geldi.', 'Hikâyenin kırıldığı gün geldi.', 'O gün yollar ayrıldı.'],
+  reunion: ['Yollar yeniden kesişti.', 'Kapanan kapı yeniden aralandı.', 'Bir süre sonra yeniden birbirinizi buldunuz.'],
+};
+const hash = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+
+/** Perdenin açılış cümleleri: olay türüne göre giriş (kişiye göre değişen varyant), iki kişinin yaşı,
+ *  günün adı ve okuyan kişinin o yaştaki profeksiyon yılı (doğum saati biliniyorsa) */
+export function actOpening(type: string, date: Date, me: P, partner: P | null, timedMe: boolean, seen: Set<string> = new Set()): { lines: string[]; note: string } {
+  const opts = INTRO[type] ?? INTRO.meet;
+  const intro = opts[hash(me.name + date.toISOString().slice(0, 10)) % opts.length];
+  const age = (c: Chart) => Math.floor((date.getTime() - c.utc.getTime()) / YEAR);
+  const a = age(me.chart), b = partner ? age(partner.chart) : null;
+  const local = new Date(date.getTime() + 3 * 3600e3);
+  const when = `${MON[local.getUTCMonth()].charAt(0).toLocaleUpperCase('tr') + MON[local.getUTCMonth()].slice(1)} ayında bir ${DAY[local.getUTCDay()]} günüydü`;
+  const ages = a >= 0 ? (b !== null && b >= 0 ? `; sen ${a} yaşındaydın, ${partner!.name} ${b}.` : `; ${a} yaşındaydın.`) : '.';
+  const lines = [intro, when + ages];
+  let note = '';
+  if (a >= 0 && timedMe) {
+    const h = a % 12, hb = b !== null && b >= 0 ? b % 12 : -1;
+    note = `Profeksiyon: ${a} yaş → ${h + 1}. ev yılı${hb >= 0 ? `; ${partner!.name} ${b} yaş → ${hb + 1}. ev yılı` : ''}`;
+    const key = `${h}|${hb}`;
+    if (seen.has(key)) lines.push('Hâlâ aynı yılın, aynı temanın içindeydiniz; önceki perdede açılan soru hâlâ cevap bekliyordu.');
+    else {
+      seen.add(key);
+      lines.push(PROF[h]);
+      if (hb >= 0 && hb !== h) lines.push(`${partner!.name} için ise ${PROF3[hb]}.`);
+      else if (hb === h) lines.push(`${partner!.name} da aynı temalı bir yılın içindeydi; ikiniz de aynı soruyu yaşıyordunuz.`);
+    }
+  }
+  return { lines, note };
+}

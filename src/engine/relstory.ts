@@ -5,7 +5,7 @@ import type { BodyId, Chart } from './astro';
 import { computeChart, bodyLon, norm, angleDiff, PLANETS, SIGN_RULERS } from './astro';
 import { compositeChart } from './techniques';
 import { SIGNS } from '../content/base';
-import { personalReact, kindOf, patternNames } from './relstoryPersonal';
+import { personalReact, kindOf, patternNames, actOpening } from './relstoryPersonal';
 
 export type EvType = 'meet' | 'firstMove' | 'firstDate' | 'start' | 'breakup' | 'reunion';
 export interface RelEvent { id: string; type: EvType; date: string; time?: string; place?: { label: string; lat: number; lon: number; tz: string } }
@@ -362,9 +362,12 @@ export function readEvent(ev: RelEvent, ec: Chart, me: Person, partner: Person |
     start: `İlişkinin adının konduğu an ${harsh ? 'ağır yüklerle' : 'hafif ve umutlu'} geldi${thm ? `: ${thm}` : ''}.`,
     reunion: `Barışma anı ${harsh ? 'eski yaraları kapatmadan' : 'temiz bir sayfa gibi'} geldi${thm ? `; ${thm} yine masada` : ''}.`,
   };
-  const opening = ev.type === 'breakup'
+  const op0 = actOpening(ev.type, ec.utc, me, partner, timedOf(me.chart));
+  const opening0 = ev.type === 'breakup'
     ? `Bu harita, ayrılığın ${outer ? OUTER_THEME[outer].open : 'sessiz bir tükenme'} ile geldiğini söylüyor.${seeds.length && !isStart ? ' Ve sorun yeni değil: başlangıçta duran noktalar tetiklenmiş.' : ''}`
     : OPEN_START[ev.type];
+  // olay anının gökyüzü herkes için aynı; açılışı kişiye bağlayan şey yaşlar ve okuyanın o yaştaki yılı
+  const opening = [opening0, ...op0.lines.slice(1)].join(' ');
   if (ev.type === 'breakup') {
     const reunitedAfter = all.some(x => x.ev.type === 'reunion' && x.c.utc > ec.utc);
     if (outer === 'pluto') truths.push(reunitedAfter ? 'Barıştınız; ama bu kopuş geri dönüşü zor bir yerden geldi: dönülen şey eski ilişki değil, yeni bir ilişki. Eskisi gibi olmasını beklemek hayal kırıklığı getirir.' : 'Plüton’lu ayrılıklar geri dönüşsüzdür: dönülse bile aynı ilişkiye değil, başka bir şeye dönülür.');
@@ -662,6 +665,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
   const acts: Act[] = [];
   const truths: string[] = [];
   const persons = [me, partner].filter(Boolean) as Person[];
+  const profSeen = new Set<string>();
   const kindSeen = new Set<string>(), patSeen = new Set<string>(), synUsed = new Set<string>(), lpUsed = new Set<string>();
   const syn = partner ? synastryHonest(me, partner) : null;
   const sceneSeen = new Map<string, number>(), moodSeen = new Set<string>(), phaseSeen = new Set<string>(), retroSeen = new Set<string>(), spotSeen = new Map<string, number>();
@@ -673,7 +677,9 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
     for (const [ei, { ev, c }] of g.entries()) {
       const k = seenType[ev.type] = (seenType[ev.type] ?? 0) + 1;
       titles.push(ACT_TITLE[ev.type][Math.min(k, 2) - 1]);
-      p1.push(ei > 0 ? 'Aynı gün, saatler sonra: ' + lowFirst(ACT_INTRO[ev.type][Math.min(k, 2) - 1]) : ACT_INTRO[ev.type][Math.min(k, 2) - 1]);
+      if (ei > 0) p1.push('Aynı gün, saatler sonra: ' + lowFirst(ACT_INTRO[ev.type][Math.min(k, 2) - 1]));
+      else if (k > 1) p1.push(ACT_INTRO[ev.type][1]);
+      else { const op = actOpening(ev.type, c.utc, me, partner, timedOf(me.chart), profSeen); p1.push(...op.lines); if (op.note) notes.push(op.note); }
       const timed = timedOf(c);
       const pts: Pt[] = timed ? [...PLANETS, 'asc', 'mc'] : [...PLANETS];
       const asp = aspectsIn(c, pts).filter(x => x.orb <= (timed ? 4 : 3));
