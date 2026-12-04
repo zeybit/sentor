@@ -163,11 +163,14 @@ export function actOpening(type: string, date: Date, me: P, partner: P | null, t
     note = `Profeksiyon: ${a} yaş → ${h + 1}. ev yılı${hb >= 0 ? `; ${partner!.name} ${b} yaş → ${hb + 1}. ev yılı` : ''}`;
     const key = `${h}|${hb}`;
     if (seen.has(key)) lines.push('Hâlâ aynı yılın, aynı temanın içindeydiniz; önceki perdede açılan soru hâlâ cevap bekliyordu.');
-    else {
+    else if (seen.has('me' + h) && hb >= 0) {
       seen.add(key);
+      lines.push(`Senin yılın değişmemişti; ${partner!.name} için ise yeni bir yıl başlamıştı: ${PROF3[hb]}.`);
+    } else {
+      seen.add(key); seen.add('me' + h);
       lines.push(PROF[h]);
       if (hb >= 0 && hb !== h) lines.push(`${partner!.name} için ise ${PROF3[hb]}.`);
-      else if (hb === h) lines.push(`${partner!.name} da aynı temalı bir yılın içindeydi; ikiniz de aynı soruyu yaşıyordunuz.`);
+      else if (hb === h) lines.push(`${partner!.name}${'aıou'.includes([...partner!.name.toLocaleLowerCase('tr')].reverse().find(ch => 'aıoueiöü'.includes(ch)) ?? 'e') ? ' da' : ' de'} aynı temalı bir yılın içindeydi; ikiniz de aynı soruyu yaşıyordunuz.`);
     }
   }
   return { lines, note };
@@ -217,7 +220,8 @@ export function overlayLine(me: P, other: P, kind: Kind, used: Set<string>): { t
   for (const pl of OV_FOR[kind]) {
     if (used.has(pl)) continue;
     const h = houseOf(me.chart, other.chart.positions[pl as BodyId].lon);
-    used.add(pl);
+    if (used.has('h' + h)) continue; // aynı evi iki kez anlatma
+    used.add(pl); used.add('h' + h);
     return { text: `${gen(other.name)} ${OV_PLANET[pl]} senin haritanda ${h}. evine düşüyor; bu ev ${OV_HOUSE[h - 1]} anlatır. ${OV_EFFECT[pl]}`, note: `Ev bindirmesi: ${gen(other.name)} ${NMG[pl]} ${gen(me.name)} ${h}. evinde` };
   }
   return null;

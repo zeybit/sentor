@@ -638,6 +638,28 @@ const LESSON: Record<string, string> = {
   '': 'Bu ilişkinin dersi, sessizce biriken küçük şeyleri zamanında konuşabilmek.',
 };
 const lowFirst = (x: string) => x.charAt(0).toLocaleLowerCase('tr') + x.slice(1);
+const ORD = ['', 'İlk', 'İkinci', 'Üçüncü', 'Dördüncü', 'Beşinci', 'Altıncı'];
+const REPEAT_INTRO: Record<EvType, string[]> = {
+  meet: ['Bir karşılaşma daha oldu.', 'Yollar bir kez daha kesişti.'],
+  firstMove: ['Bir adım daha atıldı.', 'Yine biri sessizliği bozdu.'],
+  firstDate: ['Bu buluşma asıl dönüm noktasıydı: kıvılcım bu kez gerçekten tutuştu.', 'Bir buluşma daha: bu kez beklentiler daha yüksekti.'],
+  start: ['Yeni bir sayfa açıldı.', 'İlişki bir kez daha adını aldı.'],
+  breakup: ['Bir ayrılık daha yaşandı; bu kez öncekinden farklı bir yerden kırıldı.', 'Ve yine ayrılık: bu kez ilişkinin kaldırabileceği sınıra gelinmişti.', 'Bir kopuş daha geldi; artık yorgunluk öfkeden ağır basıyordu.', 'Yine ayrılık: bu sefer kimse bunun son olduğuna tam inanmıyordu.'],
+  reunion: ['Bir kez daha geri dönüldü.', 'Yollar yine birleşti; ama bu kez ikiniz de daha temkinliydiniz.'],
+};
+const TAIL_HARD = ['O yüzden yaşananlar sana olduğundan daha büyük geldi.', 'Bu yüzden o günü olduğundan daha ağır hatırlıyor olabilirsin.', 'Etkisi o günle sınırlı kalmadı; günlerce içinde dolaştı.', 'Dışarıdan küçük görünen şeyler bu yüzden içinde büyüdü.'];
+const TAIL_BREAK = ['O yüzden bu kopuş sana olduğundan daha derin bir yerden acıttı.', 'Bu yüzden ayrılığın acısı sende uzun sürdü.', 'Kırılan şey yalnızca ilişki değildi; kendine bakışın da sarsıldı.'];
+const TAIL_SOFT = ['O yüzden bu an sende iz bıraktı, ama iyi bir iz.', 'O gün içinde bir şey yerine oturdu.', 'Bu yüzden o anı hâlâ sıcak bir yerden hatırlarsın.'];
+const TAIL_SOFTBREAK = ['O yüzden ayrılığın ortasında bile içinde bir şey yerine oturdu: acının yanında, adını koyamadığın bir hafiflik de vardı.', 'Acının yanında garip bir ferahlık da vardı.'];
+const AGAIN_TOUCH = ['Yine aynı yerine dokunuldu: {s}.', 'Tanıdık bir yer yeniden sızladı: {s}.', 'Bu perde de aynı noktaya bastı: {s}.', 'Bir kez daha sınanan yer {s} oldu.'];
+const daDe = (n: string) => { const v = [...n.toLocaleLowerCase('tr')].reverse().find(ch => 'aıoueiöü'.includes(ch)) ?? 'e'; return n + ('aıou'.includes(v) ? ' da' : ' de'); };
+const P_TOUCH = ['{n} için de sıradan bir an değildi: {s} doğrudan etkilendi', '{nda} bunu derinden hissetti: {s} sarsıldı', 'Bu an {n} için de bir yere dokundu: {s}', '{n} tarafında da {s} hareketlendi'];
+const LINK_END_SAME = ['Hikâye kendini tekrar ediyordu.', 'Aynı sahne, farklı bir günde yeniden oynandı.', 'Kapanmamış bir şey geri gelmişti.'];
+const LINK_END_HARD = ['O gün ekilen tohum burada filizlendi.', 'O gün başlayan gerilim burada karşılığını buldu.', 'O günden kalan soru burada sertleşti.'];
+const SYN_OPEN = ['İkinizin haritaları arasındaki bağ da buna eklendi:', 'Bunun arkasında haritalarınız arasındaki şu dinamik vardı:', 'Aranızdaki çekimin ve sürtünmenin kaynağı da buradaydı:', 'Haritalarınızı yan yana koyunca bu perdeyi açıklayan şey şu:', 'Bir de ikinizin arasındaki şu kalıp işin içindeydi:', 'Haritalarınız bu anı şöyle besledi:'];
+const ME_OPEN = ['Sen bu anı şöyle yaşadın:', 'Senin tarafında:', 'Senin içinden geçenler başkaydı:', 'Sen ise kendi haritanla yaşadın bunu:'];
+const P_OPEN = ['{n} tarafında ise:', '{n} bunu başka türlü yaşadı:', '{n} cephesinde durum farklıydı:', '{n} ise kendi yolundan geçti:'];
+const pickOnce = (pool: string[], used: Set<string>): string | null => { const x = pool.find(v => !used.has(v)); if (x) used.add(x); return x ?? null; };
 const TOUCH_ME = ['Bu an, senin en hassas yerine dokundu: {s}.', 'Bu kez dokunulan yer {s} oldu.', 'Burada doğrudan {s} sınandı.', 'Yine senin içinde bir yere dokunuldu: {s}.'];
 const LINK_OPEN = ['Bu tesadüf değildi:', 'Hikâye geriye bağlanıyordu:', 'Geçmiş burada yeniden konuştu:', 'Bir önceki perdeden kalan iz buradaydı:'];
 const START_OVERRIDE: Record<string, string> = {
@@ -671,6 +693,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
   const profSeen = new Set<string>(), ovUsed = new Set<string>();
   const kindSeen = new Set<string>(), patSeen = new Set<string>(), synUsed = new Set<string>(), lpUsed = new Set<string>();
   const syn = partner ? synastryHonest(me, partner) : null;
+  const said = new Set<string>(), sentSeen = new Set<string>();
   const sceneSeen = new Map<string, number>(), moodSeen = new Set<string>(), phaseSeen = new Set<string>(), retroSeen = new Set<string>(), spotSeen = new Map<string, number>();
   groups.forEach((g, gi) => {
     let usedContrast = false;
@@ -679,31 +702,33 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
     const p1: string[] = [], p2: string[] = [], p3: string[] = [], p4: string[] = [];
     for (const [ei, { ev, c }] of g.entries()) {
       const k = seenType[ev.type] = (seenType[ev.type] ?? 0) + 1;
-      titles.push(ACT_TITLE[ev.type][Math.min(k, 2) - 1]);
+      titles.push(k <= 1 ? ACT_TITLE[ev.type][0] : ev.type === 'breakup' ? `${ORD[Math.min(k, 6)]} Kırılma` : ev.type === 'reunion' && k > 2 ? `${ORD[Math.min(k, 6)]} Dönüş` : ACT_TITLE[ev.type][1]);
       if (ei > 0) p1.push('Aynı gün, saatler sonra: ' + lowFirst(ACT_INTRO[ev.type][Math.min(k, 2) - 1]));
-      else if (k > 1) p1.push(ACT_INTRO[ev.type][1]);
-      else { const op = actOpening(ev.type, c.utc, me, partner, timedOf(me.chart), profSeen); p1.push(...op.lines); if (op.note) notes.push(op.note); }
+      else {
+        const op = actOpening(ev.type, c.utc, me, partner, timedOf(me.chart), profSeen);
+        if (k > 1) op.lines[0] = REPEAT_INTRO[ev.type][(k - 2) % REPEAT_INTRO[ev.type].length];
+        p1.push(...op.lines); if (op.note) notes.push(op.note);
+      }
       const timed = timedOf(c);
       const pts: Pt[] = timed ? [...PLANETS, 'asc', 'mc'] : [...PLANETS];
       const asp = aspectsIn(c, pts).filter(x => x.orb <= (timed ? 4 : 3));
       const personalSet = ['sun', 'moon', 'mercury', 'venus', 'mars'];
       const keyAsp = asp.filter(x => personalSet.includes(x.a as string) || personalSet.includes(x.b as string)).filter(x => SCENE[SC_KEY(x.a, x.b)]);
       const mood = timeMood(timed ? ev.time : undefined);
-      if (mood && ei === 0) { if (!moodSeen.has(mood)) { moodSeen.add(mood); p1.push(mood); } else p1.push(MOOD_AGAIN(ev.time)); }
+      if (mood && ei === 0) { if (!moodSeen.has(mood)) { moodSeen.add(mood); p1.push(mood); } else if (!moodSeen.has('again:' + mood)) { moodSeen.add('again:' + mood); p1.push(MOOD_AGAIN(ev.time)); } }
       const used = new Set<string>();
       let lastSoft: boolean | null = null;
       for (const x of keyAsp) {
-        const key = SC_KEY(x.a, x.b); if (used.has(key) || used.size >= 3) continue; used.add(key);
+        const key = SC_KEY(x.a, x.b); if (used.has(key) || used.size >= 2) continue; used.add(key);
         const cl = clsOf(x.type);
         let sc = SCENE[key][cl === 'hard' ? 0 : cl === 'soft' ? 1 : cl === 'mis' ? 2 : 3];
         if (START_TYPES.includes(ev.type) && cl === 'hard' && START_OVERRIDE[key]) sc = START_OVERRIDE[key];
         notes.push(`${EV_LABEL[ev.type]}: ${aTxt(x)}`);
         const seen = sceneSeen.get(normS(sc)) ?? 0;
-        if (seen >= 2) continue;
+        if (seen >= 1) continue;
         sceneSeen.set(normS(sc), seen + 1);
         const soft = cl === 'soft' || (cl === 'conj' && !MALEFIC.includes(x.a as string) && !MALEFIC.includes(x.b as string) && !/mesafe|ağır|yük|takıntı|öfke|sert|güç/.test(sc));
-        if (seen === 1) sc = 'Yine ' + lowFirst(sc);
-        else if (ev.type === 'breakup' && soft && /çekim|yakınlık|şefkat|sıcak|rahat|umut/.test(sc)) sc = 'Ayrılırken bile ' + lowFirst(sc);
+        if (ev.type === 'breakup' && soft && /çekim|yakınlık|şefkat|sıcak|rahat|umut/.test(sc)) sc = 'Ayrılırken bile ' + lowFirst(sc);
         else if (lastSoft !== null && lastSoft !== soft && !usedContrast) { sc = 'Öte yandan ' + lowFirst(sc); usedContrast = true; }
         lastSoft = soft;
         (used.size === 1 ? p1 : p2).push(sc);
@@ -713,7 +738,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
       if (hv[0]) themes.push((['pluto', 'saturn', 'uranus', 'neptune'].find(o => o === hv[0].a || o === hv[0].b))!);
       // ay evresi ve geri hareketler
       const ph = moonPhaseOf(c);
-      if (!(ei > 0 && g[0] && moonPhaseOf(g[0].c).key === ph.key)) { p2.push(phaseSeen.has(ph.key) ? PHASE_AGAIN[ph.key] : PHASE_SCENE[ph.key]); phaseSeen.add(ph.key); }
+      if (!(ei > 0 && g[0] && moonPhaseOf(g[0].c).key === ph.key)) { if (!phaseSeen.has(ph.key)) p2.push(PHASE_SCENE[ph.key]); else if (!phaseSeen.has('again:' + ph.key)) { phaseSeen.add('again:' + ph.key); p2.push(PHASE_AGAIN[ph.key]); } phaseSeen.add(ph.key); }
       notes.push(`Ay fazı: ${ph.name} (${Math.round(ph.a)}°)`);
       const vs = station('venus', c.utc), ms = station('mercury', c.utc);
       if ((vs === 'retro' || vs === 'stationRx') && !retroSeen.has('v')) { retroSeen.add('v'); p2.push('Aşkın geriye baktığı bir dönemdi: geçmişten bir şey taşıyan, yarım kalmışlık hissi veren.'); notes.push('Venüs retro'); }
@@ -729,11 +754,14 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
         const sk = (you ? 'me:' : 'p:') + (h.b as string);
         const n = spotSeen.get(sk) ?? 0; spotSeen.set(sk, n + 1);
         const isBreak = ev.type === 'breakup';
-        const tail = hardH ? (isBreak ? 'O yüzden bu kopuş sana olduğundan daha derin bir yerden acıttı.' : 'O yüzden yaşananlar sana olduğundan daha büyük geldi.')
-          : (isBreak ? 'O yüzden ayrılığın ortasında bile içinde bir şey yerine oturdu: acının yanında, adını koyamadığın bir hafiflik de vardı.' : 'O yüzden bu an sende iz bıraktı, ama iyi bir iz.');
-        if (n < 2) p3.push(you
-          ? (n === 0 ? `${ei > 0 ? `Saatler sonra bu kez başka bir yerine dokunuldu: ${spot}.` : TOUCH_ME[gi % TOUCH_ME.length].replace('{s}', spot)} ${tail}` : `Yine aynı yerine dokunuldu: ${spot}. ${tail}`)
-          : (n === 0 ? `${ps.name} için de sıradan bir an değildi: ${NATAL_SPOT3[h.b as string] ?? 'özü'} doğrudan etkilendi${hardH ? '; tepkisi bu yüzden sert ya da kapalı olmuş olabilir.' : '.'}` : `${ps.name} tarafında da yine aynı yer sınandı.`));
+        const tail = pickOnce(hardH ? (isBreak ? TAIL_BREAK : TAIL_HARD) : (isBreak ? TAIL_SOFTBREAK : TAIL_SOFT), said) ?? '';
+        if (you) {
+          if (n === 0) p3.push(`${ei > 0 ? `Saatler sonra bu kez başka bir yerine dokunuldu: ${spot}.` : TOUCH_ME[gi % TOUCH_ME.length].replace('{s}', spot)} ${tail}`);
+          else if (n >= 1) { const a = pickOnce(AGAIN_TOUCH, said); if (a) p3.push(`${a.replace('{s}', spot)} ${tail}`); }
+        } else if (n === 0) {
+          const t = pickOnce(P_TOUCH, said);
+          if (t) p3.push(t.replace('{nda}', daDe(ps.name)).replace('{n}', ps.name).replace('{s}', NATAL_SPOT3[h.b as string] ?? 'özü') + (hardH && !said.has('p-hard') ? (said.add('p-hard'), '; tepkisi bu yüzden sert ya da kapalı olmuş olabilir.') : '.'));
+        }
         notes.push(`${EV_LABEL[ev.type]}: olay ${poss(NM[h.a])} ${ASP_TR[h.type]} ${gen(ps.name)} doğum ${poss(NM[h.b])} (${orbTxt(h.orb)})`);
       }
       // iki kişinin bu anı kendi haritasıyla nasıl yaşadığı (her türden ilk olayda Ay/Venüs tepkisi, sonrakilerde aradaki dinamik)
@@ -744,7 +772,9 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
           const you = ps === me;
           if (!kindSeen.has(key)) {
             kindSeen.add(key);
-            p4.push(`${personalReact(ps, kd, patSeen, you).para} ${marsLine(ps, kd, you)}`);
+            const pr = personalReact(ps, kd, patSeen, you).para.replace(/^Senin tarafında: |^.+? tarafında ise: /, '');
+            const opn = you ? (pickOnce(ME_OPEN, said) ?? ME_OPEN[0]) : (pickOnce(P_OPEN, said) ?? P_OPEN[0]).replace('{n}', ps.name);
+            p4.push(`${opn} ${pr} ${marsLine(ps, kd, you)}`);
             if (you && partner) {
               if (gi === 0) { const dm = dscMatch(me, partner); if (dm) { p4.push(dm.text); notes.push(dm.note); } }
               const ov = overlayLine(me, partner, kd, ovUsed); if (ov) { p4.push(ov.text); notes.push(ov.note); }
@@ -755,11 +785,11 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
           // aynı türden ikinci olay: aynı tepkiyi tekrarlamak yerine kişinin kullanılmamış aşk kalıbı
           const usedPairs = [...patSeen].map(patternNames).filter((x): x is [string, string] => !!x);
           const lp = lovePatterns(ps).find(x => !JARGON.test(x.text) && !lpUsed.has(x.text) && !usedPairs.some(([a, b]) => x.tech.includes(a) && x.tech.includes(b)));
-          if (lp) { lpUsed.add(lp.text); p4.push(ps === me ? `Bu perdede haritandaki başka bir kalıp öne çıktı. Böyle bir haritası olan biri ${lowFirst(lp.text)}` : `${ps.name} tarafında da başka bir kalıp öne çıktı: ${lowFirst(lp.text)}`); notes.push(`${ps.name}: ${lp.tech}`); }
+          if (lp) { lpUsed.add(lp.text); p4.push(ps === me ? `Bu perdede haritandaki başka bir kalıp öne çıktı: “${firstSent(lp.text).replace(/\.$/, '')}”. Bu kez seni yönlendiren buydu.` : `${gen(ps.name)} haritasındaki bir kalıp da bu perdede devredeydi: “${firstSent(lp.text).replace(/\.$/, '')}”.`); notes.push(`${ps.name}: ${lp.tech}`); }
         }
         if (syn) {
           const pool = [...(kd === 'breakup' ? syn.rub : syn.pull), ...(kd === 'breakup' ? syn.pull : syn.rub)].filter(x => !JARGON.test(x.text) && !synUsed.has(x.text));
-          if (pool[0]) { synUsed.add(pool[0].text); const t = persons.some(q => pool[0].text.startsWith(q.name)) ? pool[0].text : lowFirst(pool[0].text); p4.push(`İkinizin haritaları arasındaki dinamik de buna eklendi: ${t}`); notes.push(`Sinastri: ${pool[0].tech}`); }
+          if (pool[0]) { synUsed.add(pool[0].text); const t = persons.some(q => pool[0].text.startsWith(q.name)) ? pool[0].text : lowFirst(pool[0].text); p4.push(`${pickOnce(SYN_OPEN, said) ?? SYN_OPEN[0]} ${t}`); notes.push(`Sinastri: ${pool[0].tech}`); }
         }
       }
       // önceki perdelerle sebep–sonuç bağı
@@ -768,7 +798,9 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
         const h = cross(c, ['sun', 'moon', 'venus', 'mars', 'saturn', 'pluto', 'uranus', 'neptune'], pv.c, ['sun', 'moon', 'venus', 'mars', ...(timedOf(pv.c) ? ['asc'] as Pt[] : [])], ['conjunction', 'opposition', 'square'], 2)[0];
         if (!h) continue;
         const what = (h.b === 'venus' ? 'kıvılcımı yakan çekim' : h.b === 'moon' ? 'o günkü duygular' : h.b === 'sun' ? 'o gün verilen karar' : h.b === 'mars' ? 'o günkü istek' : h.b === 'asc' ? 'o günkü ilk izlenim' : 'o günkü his');
-        p3.push(`${LINK_OPEN[gi % LINK_OPEN.length]} ${EV_LABEL[pv.ev.type].toLocaleLowerCase('tr')} gününde ${what}, bu kez ${h.type === 'conjunction' ? 'aynı noktada yeniden canlandı' : 'baskı altına girdi'}. ${h.type === 'conjunction' ? 'Hikâye kendini tekrar ediyordu.' : 'O gün ekilen tohum burada filizlendi.'}`);
+        { const lk = `${pv.ev.type}|${h.b as string}|${h.type === 'conjunction'}`; if (said.has(lk)) break; said.add(lk); }
+        const end = pickOnce(h.type === 'conjunction' ? LINK_END_SAME : LINK_END_HARD, said) ?? '';
+        p3.push(`${pickOnce(LINK_OPEN, said) ?? 'Geçmiş yine buradaydı:'} ${EV_LABEL[pv.ev.type].toLocaleLowerCase('tr')} gününde ${what}, bu kez ${h.type === 'conjunction' ? 'aynı noktada yeniden canlandı' : 'baskı altına girdi'}. ${end}`.trim());
         notes.push(`${EV_LABEL[ev.type]} ${poss(NM[h.a])} ${ASP_TR[h.type]} ${EV_LABEL[pv.ev.type].toLocaleLowerCase('tr')} ${poss(NM[h.b])} (${orbTxt(h.orb)})`);
         break;
       }
@@ -777,10 +809,10 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
       if (ev.type === 'breakup') { const t = themes[themes.length - 1]; if (t === 'pluto') truths.push(sorted.some(x => x.ev.type === 'reunion' && x.c.utc > c.utc) ? 'Barıştınız; ama dönülen şey eski ilişki değil, yeni bir ilişki. Eskisi gibi olmasını beklemek hayal kırıklığı getirir.' : 'Bu kopuş geri dönüşü zor bir yerden geldi: dönülse bile aynı ilişkiye dönülmez.'); if (t === 'uranus') truths.push('Ayrılık ani göründü ama birinin içinde çoktan başlamıştı.'); if (t === 'saturn') truths.push('Bu ayrılık bir kapris değil, biriken bir yükün sonucuydu.'); if (t === 'neptune') truths.push('Bu ilişkide gerçek ile hayal karışmıştı; ayrılık sisin dağılmasıydı.'); }
       if (START_TYPES.includes(ev.type) && ph.key === 'balsamic' && !truths.some(t => t.includes('kapatmak'))) truths.push('Bu bağ, eski bir hikâyeyi kapatmak için gelen türden: yoğun ama kısa ömürlü olma eğiliminde.');
     }
-    const actSeen = new Set<string>();
-    const dd = (xs: string[]) => xs.filter(x => { const k = normS(x); if (actSeen.has(k)) return false; actSeen.add(k); return true; });
+    // bir cümle bütün hikâyede yalnızca bir kez geçer
+    const dd = (xs: string[]) => xs.map(x => (x.replace(/(\d)\./g, '$1§').match(/[^.!?]+[.!?]+[”"]?|[^.!?]+$/g) ?? [x]).map(se => se.trim()).filter(se => { const k = normS(se); if (k.length < 12) return true; if (sentSeen.has(k)) return false; sentSeen.add(k); return true; }).join(' ').replace(/§/g, '.').replace(/\s{2,}/g, ' ').trim()).filter(Boolean);
     paras.push(dd(p1).join(' '));
-    if (p2.length) paras.push(dd(p2).slice(0, 3).join(' '));
+    if (p2.length) paras.push(dd(p2).slice(0, 2).join(' '));
     if (p3.length) paras.push(dd(p3).slice(0, 3).join(' '));
     for (const x of dd(p4)) paras.push(x);
     const ttl = [...new Set(titles)].join(' ve ');
@@ -807,7 +839,8 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
   const nights = sorted.filter(e => timedOf(e.c) && nightOf(e.ev.time)).length;
   const c2: string[] = [];
   if (acts.length) c2.push(dom ? `Perdeler boyunca tekrar eden tema belli: ${({ pluto: 'yoğunluk, kontrol ve bırakamamak', saturn: 'mesafe, yük ve zamanlama', uranus: 'ani frenler ve özgürlük ihtiyacı', neptune: 'sis, idealleştirme ve hayal kırıklığı', mars: 'tutku ile öfkenin iç içeliği' } as Record<string, string>)[dom]}.` : 'Perdeler boyunca tek bir ağır tema öne çıkmıyor; ilişki büyük kırılmalardan çok küçük birikimlerle şekillenmiş.');
-  if (nights >= 2) c2.push('Bu ilişkinin dönüm noktaları hep geceye düşmüş: gizli, yoğun, dünyadan saklı anlar. Gün ışığında aynı rahatlıkla yaşanamayan bir bağın işareti olabilir.');
+  const timedN = sorted.filter(e => timedOf(e.c)).length;
+  if (nights >= 2 && nights * 2 >= timedN) c2.push('Bu ilişkinin dönüm noktaları çoğunlukla geceye düşmüş: gizli, yoğun, dünyadan saklı anlar. Gün ışığında aynı rahatlıkla yaşanamayan bir bağın işareti olabilir.');
   if (c2.length) core.push(c2.join(' '));
   const future: string[] = [];
   if (partner) {
