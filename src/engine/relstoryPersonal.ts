@@ -172,3 +172,73 @@ export function actOpening(type: string, date: Date, me: P, partner: P | null, t
   }
   return { lines, note };
 }
+
+// ---------------- daha derin kişisel katmanlar ----------------
+/** Doğum Mars'ı: o anda nasıl davrandı, nasıl adım attı ya da nasıl kavga etti. [başlangıç, ayrılık, barışma] × [o, sen] */
+const MARS: [string, string][][] = [
+  /* Koç */ [['Beklemedi, ilk adımı kendisi attı; kararsızlık ona göre değildi.', 'Beklemedin, ilk adımı sen attın; kararsızlık sana göre değildi.'], ['Kavgada sesini yükseltti, kapıyı hızla kapattı; ama öfkesi de aynı hızla söndü.', 'Kavgada sesini yükselttin, kapıyı hızla kapattın; ama öfken de aynı hızla söndü.'], ['Dönüş adımını da o attı; geçmişi uzun uzun konuşmak yerine ileri bakmak istedi.', 'Dönüş adımını da sen attın; geçmişi uzun uzun konuşmak yerine ileri bakmak istedin.']],
+  /* Boğa */ [['Acele etmedi ama bir kez istediğinde sabırla ve inatla peşinden gitti.', 'Acele etmedin ama bir kez istediğinde sabırla ve inatla peşinden gittin.'], ['Uzun süre sustu, idare etti; sonunda geri dönüşü olmayan, taş gibi bir kararla durdu.', 'Uzun süre sustun, idare ettin; sonunda geri dönüşü olmayan, taş gibi bir kararla durdun.'], ['Geri dönmek için somut bir güvence istedi; sözle değil davranışla ikna oldu.', 'Geri dönmek için somut bir güvence istedin; sözle değil davranışla ikna oldun.']],
+  /* İkizler */ [['İlgisini espriyle, sorularla, durmadan yazışarak gösterdi; adım attığını bile hafif tuttu.', 'İlgini espriyle, sorularla, durmadan yazışarak gösterdin; adım attığını bile hafif tuttun.'], ['Kavgayı kelimelerle yaptı: keskin cümleler, uzun mesajlar, sonra ani bir sessizlik.', 'Kavgayı kelimelerle yaptın: keskin cümleler, uzun mesajlar, sonra ani bir sessizlik.'], ['Dönüş bir mesajla, bir bahaneyle başladı; ağır konuşmayı hep sonraya bıraktı.', 'Dönüş bir mesajla, bir bahaneyle başladı; ağır konuşmayı hep sonraya bıraktın.']],
+  /* Yengeç */ [['Doğrudan adım atmak yerine yakın durdu, ilgilendi, karşı tarafın gelmesini bekledi.', 'Doğrudan adım atmak yerine yakın durdun, ilgilendin, karşı tarafın gelmesini bekledin.'], ['Öfkesini açıkça göstermedi; küstü, geri çekildi, sitemini dolaylı yoldan söyledi.', 'Öfkeni açıkça göstermedin; küstün, geri çekildin, sitemini dolaylı yoldan söyledin.'], ['Dönerken kırgınlığını yanında getirdi; bir sonraki tartışmada eski defterler yeniden açıldı.', 'Dönerken kırgınlığını yanında getirdin; bir sonraki tartışmada eski defterler yeniden açıldı.']],
+  /* Aslan */ [['Kendinden emin, gösterişli bir ilgiyle yaklaştı; fark edilmek için bir şey yaptı.', 'Kendinden emin, gösterişli bir ilgiyle yaklaştın; fark edilmek için bir şey yaptın.'], ['Gururu incinince sertleşti; geri adım atmak ona yenilgi gibi geldi.', 'Gururun incinince sertleştin; geri adım atmak sana yenilgi gibi geldi.'], ['Dönmek için karşı tarafın gelmesini, değer verildiğini göstermesini bekledi.', 'Dönmek için karşı tarafın gelmesini, değer verildiğini göstermesini bekledin.']],
+  /* Başak */ [['Planlı ve dikkatli yaklaştı; ilgisini yardım ederek, işe yarayarak gösterdi.', 'Planlı ve dikkatli yaklaştın; ilgini yardım ederek, işe yarayarak gösterdin.'], ['Öfkesi eleştiriye döndü: neyin yanlış gittiğini tek tek saydı, kusurları listeledi.', 'Öfken eleştiriye döndü: neyin yanlış gittiğini tek tek saydın, kusurları listeledin.'], ['Dönüşü şartlara bağladı: neyin değişeceğini net duymak istedi.', 'Dönüşü şartlara bağladın: neyin değişeceğini net duymak istedin.']],
+  /* Terazi */ [['Doğrudan değil, nazik ve dolaylı yaklaştı; ilk adımı karşı tarafın atmasını tercih etti.', 'Doğrudan değil, nazik ve dolaylı yaklaştın; ilk adımı karşı tarafın atmasını tercih ettin.'], ['Kavgadan kaçtı, kararı erteledi; ayrılık bu yüzden uzadı ve net bir son konuşma yapılmadı.', 'Kavgadan kaçtın, kararı erteledin; ayrılık bu yüzden uzadı ve net bir son konuşma yapılmadı.'], ['Barışmayı huzur için istedi; çözülmemiş sorunların üstünü örtmeye razıydı.', 'Barışmayı huzur için istedin; çözülmemiş sorunların üstünü örtmeye razıydın.']],
+  /* Akrep */ [['Ne istediğini belli etmeden, sessizce ve stratejik yaklaştı; ama gözünü ayırmadı.', 'Ne istediğini belli etmeden, sessizce ve stratejik yaklaştın; ama gözünü ayırmadın.'], ['Öfkesini bağırmadan, soğuk ve kesin bir şekilde gösterdi; bitirdiğinde gerçekten bitirdi.', 'Öfkeni bağırmadan, soğuk ve kesin bir şekilde gösterdin; bitirdiğinde gerçekten bitirdin.'], ['Döndü ama kontrolü elinde tutmak istedi; ilk kırgınlıkta eski yara yeniden açıldı.', 'Döndün ama kontrolü elinde tutmak istedin; ilk kırgınlıkta eski yara yeniden açıldı.']],
+  /* Yay */ [['Açık sözlü ve cesur yaklaştı; ilgisini saklamadı, hızla yakınlaştı.', 'Açık sözlü ve cesur yaklaştın; ilgini saklamadın, hızla yakınlaştın.'], ['Kavgada fazla dobra konuştu, kırıcı bir cümleyle kapıyı kapattı; sonra uzaklaşarak rahatladı.', 'Kavgada fazla dobra konuştun, kırıcı bir cümleyle kapıyı kapattın; sonra uzaklaşarak rahatladın.'], ['İyimser bir dönüş yaptı; sorunları konuşmadan “boş ver” diyerek geçmeye çalıştı.', 'İyimser bir dönüş yaptın; sorunları konuşmadan “boş ver” diyerek geçmeye çalıştın.']],
+  /* Oğlak */ [['Temkinli ve ciddi yaklaştı; adım attığında bunun bir karşılığı olmasını istedi.', 'Temkinli ve ciddi yaklaştın; adım attığında bunun bir karşılığı olmasını istedin.'], ['Duygusunu kontrol edip mantıklı, kesin bir kararla bitirdi; dışarıdan soğuk göründü.', 'Duygunu kontrol edip mantıklı, kesin bir kararla bitirdin; dışarıdan soğuk göründün.'], ['Geri dönüşü tarttı, şartlarını koydu; bu kez yarım iş istemedi.', 'Geri dönüşü tarttın, şartlarını koydun; bu kez yarım iş istemedin.']],
+  /* Kova */ [['Arkadaşça, beklenmedik bir yoldan yaklaştı; ilgisini klasik flört gibi göstermedi.', 'Arkadaşça, beklenmedik bir yoldan yaklaştın; ilgini klasik flört gibi göstermedin.'], ['Kavga yerine soğuk bir mesafe koydu; aniden ve kendi kararıyla çekildi.', 'Kavga yerine soğuk bir mesafe koydun; aniden ve kendi kararıyla çekildin.'], ['Kendi şartlarıyla, kendi zamanında döndü; zorlanınca yine uzaklaşmaya hazırdı.', 'Kendi şartlarınla, kendi zamanında döndün; zorlanınca yine uzaklaşmaya hazırdın.']],
+  /* Balık */ [['Doğrudan değil, işaretlerle, ima ederek yaklaştı; karşı tarafın anlamasını bekledi.', 'Doğrudan değil, işaretlerle, ima ederek yaklaştın; karşı tarafın anlamasını bekledin.'], ['Öfkesini gösteremedi; geri çekildi, kayboldu, vedalaşmadan uzaklaştı.', 'Öfkeni gösteremedin; geri çekildin, kayboldun, vedalaşmadan uzaklaştın.'], ['Kolayca geri döndü; olanları konuşmak yerine unutmayı seçti.', 'Kolayca geri döndün; olanları konuşmak yerine unutmayı seçtin.']],
+];
+export function marsLine(p: P, kind: Kind, you: boolean): string { return MARS[p.chart.positions.mars.sign][KI[kind]][you ? 1 : 0]; }
+
+const houseOf = (c: Chart, lon: number): number => { for (let i = 0; i < 12; i++) { const a = c.cusps[i], b = c.cusps[(i + 1) % 12]; const d = norm(lon - a), w = norm(b - a); if (d < w) return i + 1; } return 1; };
+const timed = (c: Chart) => c.asc !== null && c.cusps.length === 12;
+/** Sinastri ev bindirmesi: diğer kişinin gezegeni okuyan kişinin hangi evine düşüyor */
+const OV_PLANET: Record<string, string> = { sun: 'varlığı', moon: 'duyguları', venus: 'sevgisi ve çekiciliği', mars: 'arzusu ve öfkesi', saturn: 'ciddiyeti ve sınırları', pluto: 'yoğunluğu ve kontrol isteği' };
+const OV_HOUSE: string[] = [
+  'kendini görme biçimini ve dışarıya gösterdiğin yüzü', 'güven duygunu, paranı ve kendi değerini', 'konuşmalarını, mesajlarını ve gündelik düşüncelerini', 'evini, aile duygunu ve en korunaklı yerini',
+  'aşkı, flörtü, keyfi ve oyun tarafını', 'gündelik düzenini, rutinlerini ve bedenini', 'ciddi ilişki ve ortaklık beklentini', 'en derin, en mahrem yerini: güveni, yakınlığı ve bırakamamayı',
+  'inançlarını, ufkunu ve hayata bakışını', 'hedeflerini, kariyerini ve toplumdaki yerini', 'arkadaşlıklarını ve geleceğe dair umutlarını', 'bilinçaltını, kimseye anlatmadığın iç dünyanı',
+];
+const OV_EFFECT: Record<string, string> = {
+  sun: 'O bu alanı aydınlattı: onun yanında bu yanın görünür oldu, ama ilişkinin merkezine de onun varlığı yerleşti.',
+  moon: 'O bu alana duygusal olarak yerleşti: burada onun ruh hâlini kendi ruh hâlin gibi taşıdın.',
+  venus: 'O bu alanı ısıttı ve tatlandırdı: çekim en çok buradan geldi, onu en çok burada özledin.',
+  mars: 'O bu alanı ateşledi: burada hem arzu hem sürtüşme vardı; kavgalarınız da en çok bu konudan çıktı.',
+  saturn: 'O bu alana ağırlık ve sınır getirdi: burada kendini sınanmış, kısıtlanmış, yetersiz hissettin; ama bağ da en çok burada ciddileşti.',
+  pluto: 'O bu alanı derinden sarstı: burada kontrol, kıskançlık ve bırakamama hissi doğdu; bu alan onunla tamamen değişti.',
+};
+const OV_FOR: Record<Kind, string[]> = { start: ['venus', 'sun', 'moon', 'mars'], breakup: ['saturn', 'pluto', 'mars', 'moon'], reunion: ['moon', 'venus', 'sun'] };
+const NMG: Record<string, string> = { sun: 'Güneş’i', moon: 'Ay’ı', venus: 'Venüs’ü', mars: 'Mars’ı', saturn: 'Satürn’ü', pluto: 'Plüton’u' };
+const gen = (w: string) => { const v = [...w.toLocaleLowerCase('tr')].reverse().find(ch => 'aıoueiöü'.includes(ch)) ?? 'e'; const h = ({ a: 'ı', ı: 'ı', o: 'u', u: 'u', e: 'i', i: 'i', ö: 'ü', ü: 'ü' } as Record<string, string>)[v]; return w + '’' + ('aıoueiöü'.includes(w[w.length - 1].toLocaleLowerCase('tr')) ? 'n' : '') + h + 'n'; };
+/** Okuyan kişinin evlerine diğer kişinin gezegenleri: olay türüne uygun, daha önce kullanılmamış en anlamlı bindirme */
+export function overlayLine(me: P, other: P, kind: Kind, used: Set<string>): { text: string; note: string } | null {
+  if (!timed(me.chart)) return null;
+  for (const pl of OV_FOR[kind]) {
+    if (used.has(pl)) continue;
+    const h = houseOf(me.chart, other.chart.positions[pl as BodyId].lon);
+    used.add(pl);
+    return { text: `${gen(other.name)} ${OV_PLANET[pl]} senin haritanda ${h}. evine düşüyor; bu ev ${OV_HOUSE[h - 1]} anlatır. ${OV_EFFECT[pl]}`, note: `Ev bindirmesi: ${gen(other.name)} ${NMG[pl]} ${gen(me.name)} ${h}. evinde` };
+  }
+  return null;
+}
+/** Okuyanın Alçalanı (aradığı partner tipi) ile diğer kişinin ana noktaları örtüşüyor mu */
+export function dscMatch(me: P, other: P): { text: string; note: string } | null {
+  if (!timed(me.chart)) return null;
+  const d = Math.floor(norm(me.chart.asc! + 180) / 30);
+  const pts: [string, number][] = [['Güneşi', other.chart.positions.sun.sign], ['Ayı', other.chart.positions.moon.sign], ['Venüsü', other.chart.positions.venus.sign], ...(timed(other.chart) ? [['Yükseleni', Math.floor(other.chart.asc! / 30)] as [string, number]] : [])];
+  const hit = pts.find(x => x[1] === d);
+  const sg = SIGNS[d].tr;
+  if (hit) return { text: `İlişkilerde aradığın kişi tipi haritanda ${sg} tarzında biri; ${gen(other.name)} ${hit[0]} de tam bu burçta. Yani onu ilk gördüğünde tanıdık bir şey hissetmen tesadüf değildi: aradığın tipe birebir uyuyordu.`, note: `Alçalan ${sg} = ${gen(other.name)} ${hit[0]} ${sg}` };
+  return { text: `İlişkilerde aradığın kişi tipi haritanda ${sg} tarzında biri; ${other.name} bu tarife doğrudan uymuyordu. Seni ona çeken şey “aradığın tip” değil, başka bir eksikti; bu da ilişkinin neden hem çekici hem zorlayıcı olduğunu açıklar.`, note: `Alçalan ${sg}; ${gen(other.name)} Güneş/Ay/Venüs${timed(other.chart) ? '/Yükselen' : ''} bu burçta değil` };
+}
+
+const HOUSE3 = ['benlik ve dış görünüş', 'güven, para ve öz değer', 'iletişim ve gündelik düşünce', 'ev, aile ve iç güvenlik', 'aşk, flört ve keyif', 'gündelik düzen ve beden', 'ciddi ilişki ve ortaklık', 'derin bağ, mahremiyet ve kriz', 'inanç ve ufuk', 'kariyer ve toplumdaki yer', 'arkadaşlık ve gelecek umutları', 'bilinçaltı ve gizli iç dünya'];
+const EFFECT3: Record<string, string> = { sun: 'Bu alanı aydınlatır, görünür kılar.', moon: 'Bu alana duygusal olarak yerleşir.', venus: 'Bu alanı ısıtır; çekim en çok buradan gelir.', mars: 'Bu alanı ateşler; arzu da sürtüşme de buradan çıkar.', saturn: 'Bu alana ağırlık ve sınır getirir; burada sınanmışlık hissi doğar.', pluto: 'Bu alanı derinden sarsar; kontrol ve bırakamama burada başlar.' };
+/** Ayrıntılı rapor için üçüncü şahıs, kısa ev bindirmesi */
+export function overlayLine3(me: P, other: P, kind: Kind): { tech: string; text: string } | null {
+  if (!timed(me.chart)) return null;
+  const pl = OV_FOR[kind][0];
+  const h = houseOf(me.chart, other.chart.positions[pl as BodyId].lon);
+  return { tech: `Ev bindirmesi: ${gen(other.name)} ${NMG[pl]} ${gen(me.name)} ${h}. evinde`, text: `${gen(other.name)} ${OV_PLANET[pl]}, ${gen(me.name)} ${HOUSE3[h - 1]} alanına düşüyor. ${EFFECT3[pl]}` };
+}

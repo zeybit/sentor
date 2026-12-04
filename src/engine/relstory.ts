@@ -5,7 +5,7 @@ import type { BodyId, Chart } from './astro';
 import { computeChart, bodyLon, norm, angleDiff, PLANETS, SIGN_RULERS } from './astro';
 import { compositeChart } from './techniques';
 import { SIGNS } from '../content/base';
-import { personalReact, kindOf, patternNames, actOpening } from './relstoryPersonal';
+import { personalReact, kindOf, patternNames, actOpening, marsLine, overlayLine, overlayLine3, dscMatch } from './relstoryPersonal';
 
 export type EvType = 'meet' | 'firstMove' | 'firstDate' | 'start' | 'breakup' | 'reunion';
 export interface RelEvent { id: string; type: EvType; date: string; time?: string; place?: { label: string; lat: number; lon: number; tz: string } }
@@ -297,6 +297,9 @@ export function readEvent(ev: RelEvent, ec: Chart, me: Person, partner: Person |
   for (const ps of [me, partner].filter(Boolean) as Person[]) {
     const r = personalReact(ps, kindOf(ev.type), skipPat);
     const items: Item[] = [...r.items];
+    items.push({ tech: `${ps.name} · doğum Mars’ı ${posTxt(ps.chart, 'mars')}`, text: marsLine(ps, kindOf(ev.type), false) });
+    const other = ps === me ? partner : me;
+    if (other) { const ov = overlayLine3(ps, other, kindOf(ev.type)); if (ov) items.push(ov); }
     if (ps !== me) { const tr = transitsTo(ec, ps.chart, ps.name); if (tr) items.push(tr); }
     secs.push({ emoji: ps === me ? '🫀' : '💭', title: `${ps.name} nasıl hissetmiş?`, items });
   }
@@ -665,7 +668,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
   const acts: Act[] = [];
   const truths: string[] = [];
   const persons = [me, partner].filter(Boolean) as Person[];
-  const profSeen = new Set<string>();
+  const profSeen = new Set<string>(), ovUsed = new Set<string>();
   const kindSeen = new Set<string>(), patSeen = new Set<string>(), synUsed = new Set<string>(), lpUsed = new Set<string>();
   const syn = partner ? synastryHonest(me, partner) : null;
   const sceneSeen = new Map<string, number>(), moodSeen = new Set<string>(), phaseSeen = new Set<string>(), retroSeen = new Set<string>(), spotSeen = new Map<string, number>();
@@ -738,7 +741,17 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
         const kd = kindOf(ev.type);
         for (const ps of persons) {
           const key = (ps === me ? 'me:' : 'p:') + kd;
-          if (!kindSeen.has(key)) { kindSeen.add(key); p4.push(personalReact(ps, kd, patSeen, ps === me).para); continue; }
+          const you = ps === me;
+          if (!kindSeen.has(key)) {
+            kindSeen.add(key);
+            p4.push(`${personalReact(ps, kd, patSeen, you).para} ${marsLine(ps, kd, you)}`);
+            if (you && partner) {
+              if (gi === 0) { const dm = dscMatch(me, partner); if (dm) { p4.push(dm.text); notes.push(dm.note); } }
+              const ov = overlayLine(me, partner, kd, ovUsed); if (ov) { p4.push(ov.text); notes.push(ov.note); }
+            }
+            continue;
+          }
+          if (you && partner) { const ov = overlayLine(me, partner, kd, ovUsed); if (ov) { p4.push(ov.text); notes.push(ov.note); } }
           // aynı türden ikinci olay: aynı tepkiyi tekrarlamak yerine kişinin kullanılmamış aşk kalıbı
           const usedPairs = [...patSeen].map(patternNames).filter((x): x is [string, string] => !!x);
           const lp = lovePatterns(ps).find(x => !JARGON.test(x.text) && !lpUsed.has(x.text) && !usedPairs.some(([a, b]) => x.tech.includes(a) && x.tech.includes(b)));
