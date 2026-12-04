@@ -9,7 +9,7 @@ import { personalReact, kindOf, patternNames, actOpening, marsLine, overlayLine,
 
 export type EvType = 'meet' | 'firstMove' | 'firstDate' | 'start' | 'breakup' | 'reunion';
 export interface RelEvent { id: string; type: EvType; date: string; time?: string; place?: { label: string; lat: number; lon: number; tz: string } }
-export interface Item { tech: string; text: string; voice?: string }
+export interface Item { tech: string; text: string; voice?: string; /** aynı bilgi, ilk kişiye (A) "sen" diye */ you?: string }
 export interface Sec { emoji: string; title: string; items: Item[] }
 export interface EventCard { emoji: string; title: string; opening: string; secs: Sec[]; note?: string; when: number }
 export interface Reading { title: string; opening: string; secs: Sec[]; truths: string[]; summary: string; next: string; note?: string; theme?: string; events?: EventCard[]; links?: Item[] }
@@ -28,6 +28,8 @@ const endsV = (w: string) => VOW.includes(w[w.length - 1].toLocaleLowerCase('tr'
 const acro = (w: string) => /^[A-Z]{2,}$/.test(w);
 /** ilgi: Ayşe’nin, Can’ın */
 export const gen = (w: string) => /[aıoueiöüâîû]/i.test(w) ? w + '’' + (endsV(w) ? 'n' : '') + h4(w) + 'n' : w + '’nin'; // sesli harfsiz kısaltma (zz): harf adlarıyla okunur
+/** belirtme: Ayşe’yi, Can’ı */
+export const acc = (w: string) => /[aıoueiöüâîû]/i.test(w) ? w + '’' + (endsV(w) ? 'y' : '') + h4(w) : w + '’yi';
 /** iyelik (3. tekil): Venüs’ü, Ay’ı, MC’si */
 const poss = (w: string) => w.endsWith(')') || w.endsWith('sı') || w.endsWith('si') ? w : acro(w) ? w + '’si' : w + '’' + (endsV(w) ? 's' : '') + h4(w);
 /** iyelik + yönelme: Mars’ına, Yükselen’ine */
@@ -175,24 +177,24 @@ export function synastryHonest(A: Person, B: Person) {
   };
   const nameOf = (isA: boolean) => (isA ? A.name : B.name), other = (isA: boolean) => (isA ? B.name : A.name);
   const T = (h: A, isA: boolean) => `${gen(nameOf(isA))} ${poss(NM[h.a])} (${posTxt(isA ? A.chart : B.chart, h.a)}) ${ASP_TR[h.type]} ${gen(other(isA))} ${poss(NM[h.b])} (${posTxt(isA ? B.chart : A.chart, h.b)}) · ${orbTxt(h.orb)}`;
-  each('moon', 'sun', ['conjunction', 'opposition', 'trine', 'sextile'], (h, i) => { ps += 3; pull.push({ tech: T(h, i), text: h.type === 'opposition' ? 'Klasik “evlilik açısı”. Biri diğerinin eksik yarısı gibi hissetmiş; çekim güçlü.' : 'Duygu ile kimlik birbirini tanıyor; birbirlerinin yanında “evde” hissetmişler.' }); });
-  each('venus', 'mars', ['conjunction', 'opposition', 'square', 'trine', 'sextile'], (h, i) => { ps += 3; pull.push({ tech: T(h, i), text: h.type === 'square' || h.type === 'opposition' ? 'Fiziksel çekim yüksek ama sürtünmeli; tutku ile kavga aynı kaynaktan.' : 'Güçlü romantik ve fiziksel çekim; birbirlerini arzu etmişler.' }); });
-  each('venus', 'jupiter', ['conjunction', 'trine', 'sextile', 'opposition'], (h, i) => { ps += 2; pull.push({ tech: T(h, i), text: 'Biri diğerini cömertçe sevmiş; birlikteyken hayat daha büyük görünmüş.' }); });
-  each('asc', 'sun', ['conjunction'], (h, i) => { ps += 2; pull.push({ tech: T(h, i), text: 'İlk bakışta tanıdıklık; biri diğerinin kimliğine doğrudan dokunmuş.' }); });
-  each('asc', 'venus', ['conjunction'], (h, i) => { ps += 2; pull.push({ tech: T(h, i), text: 'Biri diğerini ilk andan güzel bulmuş; görünüşe dayalı güçlü çekim.' }); });
+  each('moon', 'sun', ['conjunction', 'opposition', 'trine', 'sextile'], (h, i) => { ps += 3; pull.push({ tech: T(h, i), text: h.type === 'opposition' ? 'Klasik “evlilik açısı”. Biri diğerinin eksik yarısı gibi hissetmiş; çekim güçlü.' : 'Duygu ile kimlik birbirini tanıyor; birbirlerinin yanında “evde” hissetmişler.', you: h.type === 'opposition' ? 'aranızda klasik “evlilik açısı” var; biriniz diğerinin eksik yarısı gibi hissetti, çekim güçlü.' : 'duygu ile kimlik birbirini tanıyor; birbirinizin yanında “evde” hissettiniz.' }); });
+  each('venus', 'mars', ['conjunction', 'opposition', 'square', 'trine', 'sextile'], (h, i) => { ps += 3; pull.push({ tech: T(h, i), text: h.type === 'square' || h.type === 'opposition' ? 'Fiziksel çekim yüksek ama sürtünmeli; tutku ile kavga aynı kaynaktan.' : 'Güçlü romantik ve fiziksel çekim; birbirlerini arzu etmişler.', you: h.type === 'square' || h.type === 'opposition' ? 'fiziksel çekim yüksek ama sürtünmeli; sizde tutku ile kavga aynı kaynaktan besleniyor.' : 'güçlü bir romantik ve fiziksel çekim var; birbirinizi arzu ettiniz.' }); });
+  each('venus', 'jupiter', ['conjunction', 'trine', 'sextile', 'opposition'], (h, i) => { ps += 2; pull.push({ tech: T(h, i), text: 'Biri diğerini cömertçe sevmiş; birlikteyken hayat daha büyük görünmüş.', you: i ? `sen ${acc(B.name)} cömertçe sevdin; birlikteyken hayat daha büyük göründü.` : `${B.name} seni cömertçe sevdi; birlikteyken hayat daha büyük göründü.` }); });
+  each('asc', 'sun', ['conjunction'], (h, i) => { ps += 2; pull.push({ tech: T(h, i), text: 'İlk bakışta tanıdıklık; biri diğerinin kimliğine doğrudan dokunmuş.', you: 'ilk bakışta bir tanıdıklık vardı; biriniz diğerinin kimliğine doğrudan dokundu.' }); });
+  each('asc', 'venus', ['conjunction'], (h, i) => { ps += 2; pull.push({ tech: T(h, i), text: 'Biri diğerini ilk andan güzel bulmuş; görünüşe dayalı güçlü çekim.', you: i ? `${B.name} seni ilk andan güzel buldu; görünüşe dayalı güçlü bir çekim.` : `sen ${acc(B.name)} ilk andan güzel buldun; görünüşe dayalı güçlü bir çekim.` }); });
   each('node', 'sun', ['conjunction'], (h, i) => { ps += 2; pull.push({ tech: T(h, i), text: 'Ay Düğümü bağlantısı: “kader” hissi veren, kolay kopmayan bir bağ.' }); });
   each('node', 'moon', ['conjunction'], (h, i) => { ps += 2; pull.push({ tech: T(h, i), text: 'Ay Düğümü bağlantısı: duygusal olarak “daha önce tanışmışız” hissi.' }); });
   each('node', 'venus', ['conjunction'], (h, i) => { ps += 2; pull.push({ tech: T(h, i), text: 'Ay Düğümü–Venüs: aşkın kaderle ilgili hissettirdiği bir bağ.' }); });
-  each('moon', 'moon', ['square', 'opposition'], (h, i) => { if (!i) return; rs += 3; rub.push({ tech: T(h, i), text: 'Duygusal ritimler uyumsuz: biri yakınlık isterken diğeri alan istiyor. Gündelik hayatta sürekli “beni anlamıyorsun” hissi.' }); });
-  each('saturn', 'sun', HARD, (h, i) => { rs += 3; rub.push({ tech: T(h, i), text: `${nameOf(i)} farkında olmadan ${other(i)} için eleştirel ve kısıtlayıcı olur; ${other(i)} yanında küçüldüğünü hisseder.`, voice: 'Ne yapsam yetmiyor.' }); });
-  each('saturn', 'moon', HARD, (h, i) => { rs += 3; rub.push({ tech: T(h, i), text: `${nameOf(i)}, ${gen(other(i))} duygularına soğuk ve mesafeli karşılık verir; ${other(i)} duygusal olarak aç kalır.` }); });
-  each('saturn', 'venus', HARD, (h, i) => { rs += 3; rub.push({ tech: T(h, i), text: `${nameOf(i)} sevgiyi koşullara bağlar; ${other(i)} sevildiğinden emin olamaz. Bağ ağır ve yorucudur.` }); });
-  each('neptune', 'venus', [...HARD], (h, i) => { rs += 2; rub.push({ tech: T(h, i), text: `${other(i)}, ${nameOf(i)} hakkında bir hayal kurar; gerçek ortaya çıktıkça hayal kırıklığı ve “kandırıldım” hissi gelir.` }); });
-  each('neptune', 'moon', [...HARD], (h, i) => { rs += 2; rub.push({ tech: T(h, i), text: 'Duygusal sis: ne hissettikleri, ne yaşadıkları belirsiz; yanlış anlamalar yalan gibi algılanır.' }); });
+  each('moon', 'moon', ['square', 'opposition'], (h, i) => { if (!i) return; rs += 3; rub.push({ tech: T(h, i), text: 'Duygusal ritimler uyumsuz: biri yakınlık isterken diğeri alan istiyor. Gündelik hayatta sürekli “beni anlamıyorsun” hissi.', you: 'duygusal ritimleriniz uyumsuz: biriniz yakınlık isterken diğeriniz alan istiyor. Gündelik hayatta sürekli “beni anlamıyorsun” hissi.' }); });
+  each('saturn', 'sun', HARD, (h, i) => { rs += 3; rub.push({ tech: T(h, i), text: `${nameOf(i)} farkında olmadan ${other(i)} için eleştirel ve kısıtlayıcı olur; ${other(i)} yanında küçüldüğünü hisseder.`, you: i ? `sen farkında olmadan ${B.name} için eleştirel ve kısıtlayıcı olursun; ${B.name} yanında küçüldüğünü hisseder.` : `${B.name} farkında olmadan senin için eleştirel ve kısıtlayıcı olur; onun yanında küçüldüğünü hissedersin.`, voice: 'Ne yapsam yetmiyor.' }); });
+  each('saturn', 'moon', HARD, (h, i) => { rs += 3; rub.push({ tech: T(h, i), text: `${nameOf(i)}, ${gen(other(i))} duygularına soğuk ve mesafeli karşılık verir; ${other(i)} duygusal olarak aç kalır.`, you: i ? `sen ${gen(B.name)} duygularına soğuk ve mesafeli karşılık verirsin; ${B.name} duygusal olarak aç kalır.` : `${B.name} senin duygularına soğuk ve mesafeli karşılık verir; sen duygusal olarak aç kalırsın.` }); });
+  each('saturn', 'venus', HARD, (h, i) => { rs += 3; rub.push({ tech: T(h, i), text: `${nameOf(i)} sevgiyi koşullara bağlar; ${other(i)} sevildiğinden emin olamaz. Bağ ağır ve yorucudur.`, you: i ? `sen sevgiyi koşullara bağlarsın; ${B.name} sevildiğinden emin olamaz. Bağ ağır ve yorucudur.` : `${B.name} sevgiyi koşullara bağlar; sen sevildiğinden emin olamazsın. Bağ ağır ve yorucudur.` }); });
+  each('neptune', 'venus', [...HARD], (h, i) => { rs += 2; rub.push({ tech: T(h, i), text: `${other(i)}, ${nameOf(i)} hakkında bir hayal kurar; gerçek ortaya çıktıkça hayal kırıklığı ve “kandırıldım” hissi gelir.`, you: i ? `${B.name} senin hakkında bir hayal kurar; gerçek ortaya çıktıkça onda hayal kırıklığı ve “kandırıldım” hissi doğar.` : `sen ${B.name} hakkında bir hayal kurarsın; gerçek ortaya çıktıkça hayal kırıklığı ve “kandırıldım” hissi gelir.` }); });
+  each('neptune', 'moon', [...HARD], (h, i) => { rs += 2; rub.push({ tech: T(h, i), text: 'Duygusal sis: ne hissettikleri, ne yaşadıkları belirsiz; yanlış anlamalar yalan gibi algılanır.', you: 'aranızda duygusal bir sis var: ne hissettiğiniz, ne yaşadığınız belirsiz; yanlış anlamalar yalan gibi algılanır.' }); });
   each('mars', 'pluto', HARD, (h, i) => { rs += 3; rub.push({ tech: T(h, i), text: 'Güç savaşı. Kavgalar sertleşir, kimse geri adım atmaz; tutkulu ama yıpratıcı.' }); });
-  each('uranus', 'venus', HARD, (h, i) => { rs += 2; rub.push({ tech: T(h, i), text: `${nameOf(i)} ilişkiyi sürekli sarsar; ani mesafe, ani kopuş, ani dönüş.` }); });
-  each('uranus', 'moon', HARD, (h, i) => { rs += 2; rub.push({ tech: T(h, i), text: `${other(i)} yanında hiç güvende hissetmez; ${nameOf(i)}’in ne yapacağı belli değildir.` }); });
-  each('mars', 'mars', ['square', 'opposition'], (h, i) => { if (!i) return; rs += 2; rub.push({ tech: T(h, i), text: 'İkisinin de harekete geçme biçimi çatışıyor; küçük konular kavgaya döner.' }); });
+  each('uranus', 'venus', HARD, (h, i) => { rs += 2; rub.push({ tech: T(h, i), text: `${nameOf(i)} ilişkiyi sürekli sarsar; ani mesafe, ani kopuş, ani dönüş.`, you: i ? 'sen ilişkiyi sürekli sarsarsın; ani mesafe, ani kopuş, ani dönüş.' : `${B.name} ilişkiyi sürekli sarsar; ani mesafe, ani kopuş, ani dönüş.` }); });
+  each('uranus', 'moon', HARD, (h, i) => { rs += 2; rub.push({ tech: T(h, i), text: `${other(i)} yanında hiç güvende hissetmez; ${gen(nameOf(i))} ne yapacağı belli değildir.`, you: i ? `${B.name} yanında hiç güvende hissetmez; senin ne yapacağın belli değildir.` : `onun yanında hiç güvende hissetmezsin; ${gen(B.name)} ne yapacağı belli değildir.` }); });
+  each('mars', 'mars', ['square', 'opposition'], (h, i) => { if (!i) return; rs += 2; rub.push({ tech: T(h, i), text: 'İkisinin de harekete geçme biçimi çatışıyor; küçük konular kavgaya döner.', you: 'ikinizin de harekete geçme biçimi çatışıyor; küçük konular kavgaya döner.' }); });
   return { pull, rub, ps, rs };
 }
 
@@ -789,7 +791,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
         }
         if (syn) {
           const pool = [...(kd === 'breakup' ? syn.rub : syn.pull), ...(kd === 'breakup' ? syn.pull : syn.rub)].filter(x => !JARGON.test(x.text) && !synUsed.has(x.text));
-          if (pool[0]) { synUsed.add(pool[0].text); const t = persons.some(q => pool[0].text.startsWith(q.name)) ? pool[0].text : lowFirst(pool[0].text); p4.push(`${pickOnce(SYN_OPEN, said) ?? SYN_OPEN[0]} ${t}`); notes.push(`Sinastri: ${pool[0].tech}`); }
+          if (pool[0]) { synUsed.add(pool[0].text); const t = pool[0].you ?? (persons.some(q => pool[0].text.startsWith(q.name)) ? pool[0].text : lowFirst(pool[0].text)); { const so = pickOnce(SYN_OPEN, said); p4.push(so ? `${so} ${t}` : persons.some(q => t.startsWith(q.name)) ? t : t.charAt(0).toLocaleUpperCase('tr') + t.slice(1)); } notes.push(`Sinastri: ${pool[0].tech}`); }
         }
       }
       // önceki perdelerle sebep–sonuç bağı
@@ -834,7 +836,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
   const meLine = pats[0]?.list.slice(0, 2).map(x => firstSent(x.text)).join(' ');
   if (partner && syn) {
     const pLine = pats[1]?.list.slice(0, 2).map(x => firstSent(x.text)).join(' ');
-    core.push(`${syn.ps >= syn.rs + 4 ? 'Aranızdaki çekim gerçek ve güçlü; sizi birbirinize iten şey sıradan bir merak değil.' : syn.rs >= syn.ps + 4 ? 'Aranızda çekimden çok sürtünme var; birbirinize dokundukça bir yerler acıyor.' : 'Aranızda hem güçlü bir çekim hem de güçlü bir sürtünme var: böyle bağlar kolay bitmez ama sürekli acıtır.'} ${meLine ? `${me.name} tarafında: ${meLine}` : ''} ${pLine ? `${partner.name} tarafında: ${pLine}` : ''}`.trim());
+    core.push(`${syn.ps >= syn.rs + 4 ? 'Aranızdaki çekim gerçek ve güçlü; sizi birbirinize iten şey sıradan bir merak değil.' : syn.rs >= syn.ps + 4 ? 'Aranızda çekimden çok sürtünme var; birbirinize dokundukça bir yerler acıyor.' : 'Aranızda hem güçlü bir çekim hem de güçlü bir sürtünme var: böyle bağlar kolay bitmez ama sürekli acıtır.'} ${meLine ? `Senin haritanda öne çıkan kalıp şu: ${meLine}` : ''} ${pLine ? `${gen(partner.name)} haritasında ise: ${pLine}` : ''}`.trim());
   } else if (meLine) core.push(`Bu hikâyede değişmeyen şey senin aşk kalıbın: ${meLine} Karşına kim çıkarsa çıksın, bu kalıp hikâyeye yön veriyor.`);
   const nights = sorted.filter(e => timedOf(e.c) && nightOf(e.ev.time)).length;
   const c2: string[] = [];
