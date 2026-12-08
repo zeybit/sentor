@@ -483,6 +483,10 @@ const PARTNER_HOUSE = ['', 'Ciddi ilişkileri kim olduğuyla iç içe geçer; pa
 const FLIRT_HOUSE = ['', 'Aşka düşmesi kendini ifade etmesiyle aynı şey; flörtte doğrudan ve görünürdür.', 'Flörtte cömertlik, hediye ve somut ilgi önemlidir; değer gördüğünü hissetmeden ısınmaz.', 'Aşk ona mesajlarla, espriyle, uzun sohbetlerle gelir; yazışma flörtün ta kendisidir.', 'Aşka evde, yakın ve korunaklı ortamlarda düşer; kalabalık flörtten çok sakin baş başalık ister.', 'Flört onun doğal alanı; aşka düşmeyi ve oyunu sever, bazen ilişkiden çok flörtün kendisini.', 'Aşka gündelik hayatın içinde, birlikte bir şey yaparken düşer; iş arkadaşlığı ya da ortak rutin kıvılcım olabilir.', 'Flört hızla ciddiyete döner; eğlencelik ilişkiler ona pek göre değildir.', 'Aşka düşmesi yoğun ve takıntılı olabilir; hafif flörtten çok derin çekim arar.', 'Aşka yolculukta, farklı bir ortamda ya da fikir paylaşırken düşer; yabancılık onu çeker.', 'Flörtü bile ciddiye alır; beğendiği kişide başarı ve duruş arar.', 'Aşka arkadaş çevresinde, grupta düşer; önce dost olur, sonra fark eder.', 'Aşkları çoğu zaman gizli başlar ya da içinde uzun süre saklı kalır; hayranlığını söylemeden yaşar.'];
 const HOUSE_DOMAIN = ['', 'kimlik ve görünüş', 'para ve güven', 'konuşma ve yakın çevre', 'ev ve aile', 'aşk ve keyif', 'gündelik düzen ve iş', 'ortaklık', 'derin bağ ve kriz', 'uzaklar ve inançlar', 'kariyer ve statü', 'arkadaş çevresi', 'gizli kalan şeyler'];
 /** kişinin aşkla ilgili temel konumları */
+/** "Sen nasıl seversin?" için: kişinin aşk kalıpları, acı gerçeği okuyana "sen" diliyle */
+export function myLovePatterns(p: Person, n = 4): { tech: string; text: string; truth?: string; voice?: string }[] {
+  return lovePatterns(p).filter(x => !x.good).slice(0, n).map(x => ({ tech: x.tech, text: x.text, voice: x.voice, truth: x.truth ? youTruth(x.truth, p.name) : undefined }));
+}
 export function lovePlacements(p: Person): Item[] {
   const c = p.chart, P = c.positions, out: Item[] = [];
   out.push({ tech: `Venüs ${where(c, 'venus')}`, text: `Nasıl sever: ${VENUS_S[P.venus.sign]}` });

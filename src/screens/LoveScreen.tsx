@@ -21,6 +21,7 @@ import GroupCompat from '../ui/GroupCompat';
 import { BestDays } from '../ui/ExtrasUI';
 import { TodayHub } from '../ui/Cosmic';
 import RelStory from '../ui/RelStory';
+import { myLovePatterns } from '../engine/relstory';
 import { LoveBack, LoveHub, LoveItem, LovePart, LoveRail } from '../ui/LoveNav';
 import { inviteLink, shareLink } from '../invite';
 import { F } from '../theme';
@@ -53,6 +54,7 @@ export default function LoveScreen() {
   const [pid, setPid] = useState<string | null>(pend?.startsWith('compat:') ? pend.slice(7) : others[0]?.id ?? null);
   const [adding, setAdding] = useState(others.length === 0);
   const [rel, setRel] = useState<Rel>('synastry');
+  const [compOpen, setCompOpen] = useState(false);
   const [bond, setBond] = useState<Bond>('love');
   const [view, setView] = useState<'readings' | 'tables'>('readings');
   const [part, setPart] = useState<LovePart | null>(pend?.startsWith('compat') || pend === 'group' ? 'compat' : pend === 'story' ? 'story' : pend === 'spouse' ? 'spouse' : null);
@@ -161,6 +163,15 @@ export default function LoveScreen() {
               <FamousPairCard dims={data.dims} bond={bond} lang={lang} me={chart} them={pc!} myName={profile.name || L('Sen', 'You')} theirName={partner.name || L('O', 'They')} />
               {bond === 'love' ? <SharedWindows me={chart} them={pc!} meP={profile} themP={partner} lang={lang} /> : null}
               <SynastryReport me={chart} them={pc!} cross={data.cross} myName={profile.name} theirName={partner.name} lang={lang} asteroids={showAsteroids} ov={data.ov} total={data.sy.total} />
+              {bond === 'love' ? (
+                <Section title={L('İlişkinizin kendi haritası', 'Your relationship’s own chart')}>
+                  <Sub style={{ marginBottom: 6, maxWidth: 640 }}>{L('İki haritanın orta noktalarından çıkan kompozit harita ilişkiyi üçüncü bir kişi gibi okur: ikinizden bağımsız olarak bu bağın neye hizmet ettiği, nerede yaşadığı ve neyle sınandığı.', 'The composite chart, built from the midpoints of both charts, reads the relationship as a third person: what this bond is for, where it lives and what tests it, apart from either of you.')}</Sub>
+                  <Pressable onPress={() => setCompOpen(!compOpen)} accessibilityRole="button" style={{ alignSelf: 'flex-start', paddingVertical: 6 }}>
+                    <Text style={{ fontFamily: F.sansBold, fontWeight: '700', color: C.rose, fontSize: 15 }}>{compOpen ? L('Kapat', 'Close') : L('İlişki haritasını aç', 'Open the relationship chart')}</Text>
+                  </Pressable>
+                  {compOpen ? <RelChartReport chart={data.comp} kind="composite" lang={lang} asteroids={showAsteroids} desc={t.compositeDesc} /> : null}
+                </Section>
+              ) : null}
               <Section title={data.lilly ? data.lilly.title[lang] : ''}>
                 {data.lilly?.items.map((it, i) => <View key={i} style={st.row}><P>{it.text[lang]}</P></View>)}
               </Section>
@@ -319,6 +330,24 @@ function SpouseBlock() {
             `Your Venus is in ${SIGNS[P_.venus.sign].en}: ${VENUS[P_.venus.sign].en} Your Mars is in ${SIGNS[P_.mars.sign].en}: ${MARS_DESIRE[P_.mars.sign].en}`)}
         </Text>
         {P_.venus.house ? <Text style={{ fontFamily: F.sans, fontSize: 17, lineHeight: 28, color: C.ink, marginTop: 8, maxWidth: 660 }}>{L(`Venüs’ün ${P_.venus.house}. evinde, bu yüzden insanlar seni en çok şu yanınla beğenir: `, `Your Venus is in house ${P_.venus.house}, so people admire you most for this: `)}{(lang === 'tr' ? (x: string) => x.charAt(0).toLocaleLowerCase('tr') + x.slice(1) : (x: string) => x.charAt(0).toLowerCase() + x.slice(1))(VENUS_ADMIRED[P_.venus.house - 1][lang])}</Text> : null}
+        {(() => {
+          const pats = lang === 'tr' ? myLovePatterns({ name: profile?.name || 'Sen', chart }) : [];
+          if (!pats.length) return null;
+          return (
+            <View style={{ marginTop: 18, maxWidth: 660 }}>
+              <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink, marginBottom: 6 }}>Aşkta tekrar eden kalıpların</Text>
+              <Text style={{ fontFamily: F.sans, fontSize: 14, lineHeight: 21, color: C.sub, marginBottom: 8 }}>Doğum haritandaki sert açılardan ve yerleşimlerden çıkan, ilişkiden ilişkiye taşıdığın eğilimler.</Text>
+              {pats.map((x, i) => (
+                <View key={i} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+                  <Text style={{ fontFamily: F.sans, fontSize: 16, lineHeight: 25, color: C.ink }}>{x.text}</Text>
+                  {x.voice ? <Text style={{ fontFamily: F.serifItalic, fontStyle: 'italic', fontSize: 15, color: C.sub, marginTop: 4 }}>İç sesin: “{x.voice}”</Text> : null}
+                  {x.truth ? <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 15, lineHeight: 23, color: C.rose, marginTop: 4 }}>Acı gerçek: {x.truth}</Text> : null}
+                  <Text style={{ fontFamily: F.sans, fontSize: 12.5, color: C.sub, marginTop: 4 }}>{x.tech}</Text>
+                </View>
+              ))}
+            </View>
+          );
+        })()}
       </View>) },
   ];
   return (

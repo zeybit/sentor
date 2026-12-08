@@ -1,6 +1,7 @@
 // İlişki yorumları (kompozit, Davison, sinastri) — Astrology Master tarzı: her başlık için uzun paragraf.
 // Tüm metinler özgündür.
 import type { AspectType, BodyId } from '../engine/astro';
+import { compPlacement, compAsc, compAspect } from './compLookup';
 import { synText } from './synLookup';
 import { L, SIGNS, DIGNITY, ASPECT_INFO } from './base';
 
@@ -229,6 +230,8 @@ export function relPlacementTitle(id: K, sign: number, house: number): L {
 
 /** Kompozit/Davison yerleşimi için uzun paragraf */
 export function relPlacementText(id: K, sign: number, house: number, kind: 'composite' | 'davison' = 'composite'): L {
+  const hand = compPlacement(id, sign, house);
+  if (hand) return hand;
   const p = REL[id]; const s = SIGN_REL[sign];
   if (!p) return l('', '');
   const chartTr = kind === 'composite' ? 'kompozit haritada' : 'Davison haritasında';
@@ -261,6 +264,7 @@ export function relPlacementText(id: K, sign: number, house: number, kind: 'comp
 
 /** Kompozit yükselen paragrafı */
 export function relAscText(sign: number, kind: 'composite' | 'davison' = 'composite'): L {
+  const hand = compAsc(sign); if (hand) return hand;
   const s = SIGN_REL[sign];
   const nm = kind === 'composite' ? { tr: 'Kompozit', en: 'composite' } : { tr: 'Davison', en: 'Davison' };
   return {
@@ -326,6 +330,8 @@ function middle(a: K, b: K, n: Nat): L {
 
 /** Kompozit/Davison açı paragrafı */
 export function relAspectText(a: K, b: K, type: AspectType, pair?: L | null): L {
+  const hand = compAspect(a, b, type);
+  if (hand) return hand;
   const A = REL[a], B = REL[b];
   if (!A || !B) return ASPECT_INFO[type].desc;
   const n = nat(type);

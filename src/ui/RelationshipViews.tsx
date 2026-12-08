@@ -11,6 +11,7 @@ import { Expand, P, Section, Sub, st, useLayout } from './kit';
 import { BondMap, HouseRing, IdentityCard, HouseDonut, RelTimeline, ShareCard, RadarOverride } from './RelViz';
 import { overlays, overlaySummary, trForms, OverlayRow } from '../content/overlays';
 import { hasSynText } from '../content/synLookup';
+import { compAspect } from '../content/compLookup';
 import { strength } from './Readings';
 import { C, F, serif } from '../theme';
 
@@ -235,7 +236,7 @@ export function SynastryTables({ me, them, cross, myName, theirName, lang }: { m
 export function RelChartReport({ chart, kind, lang, asteroids, desc }: { chart: Chart; kind: 'composite' | 'davison'; lang: Lang; asteroids: boolean; desc: string }) {
   const ids: BodyId[] = [...PLANETS, 'juno', 'lilith', 'chiron', 'node', ...(asteroids ? (['ceres', 'pallas', 'vesta'] as BodyId[]) : [])];
   const aspIds = new Set<BodyId>([...PLANETS, 'juno', 'chiron', ...(asteroids ? (['ceres', 'pallas', 'vesta'] as BodyId[]) : [])]);
-  const asps = chart.aspects.filter(a => aspIds.has(a.a) && aspIds.has(a.b));
+  const asps = chart.aspects.filter(a => aspIds.has(a.a) && aspIds.has(a.b)).sort((x, y) => (compAspect(y.a, y.b, y.type) ? 1 : 0) - (compAspect(x.a, x.b, x.type) ? 1 : 0) || x.orb - y.orb);
   const H = (t: string) => <Text style={{ fontSize: 20, fontWeight: '800', color: C.ink, letterSpacing: 0.3, marginBottom: 2, marginTop: 4 }}>{t}</Text>;
   const { inner } = useLayout();
   const w = Math.min(inner(660), 660);
