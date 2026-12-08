@@ -74,7 +74,7 @@ export function SynastryReport({ me, them, cross, myName, theirName, lang, aster
       </Section>
 
       <Section title={tx('İlişki kartınız', 'Your relationship card', lang)}>
-        <ShareCard ar={data.ar} ov={ov} myName={myName} theirName={theirName} status={total !== undefined ? `%${total} · ${data.sum.status[lang]}` : data.sum.status[lang]} theme={(data.sum.easy[0] ?? data.sum.status)[lang]} lang={lang} />
+        <ShareCard ar={data.ar} ov={ov} myName={myName} theirName={theirName} status={total !== undefined ? `%${total} · ${data.sum.status[lang]}` : data.sum.status[lang]} theme={(data.sum.easy[0] ?? data.sum.status)[lang].replace(/ \(.*\)\.$/, '.')} lang={lang} />
       </Section>
 
       <Section title={tx('İlişkiye Dair Temel Sorular', 'Key Questions About the Relationship', lang)}>
@@ -82,6 +82,7 @@ export function SynastryReport({ me, them, cross, myName, theirName, lang, aster
           <View key={i} style={st.row}>
             <Head>{q.q[lang]}</Head>
             <P style={{ marginTop: 4 }}>{q.text[lang]}</P>
+            {q.why ? <P style={{ marginTop: 4, fontStyle: 'italic' }}>{q.why[lang]}</P> : null}
             <Text style={[st.sub, { marginTop: 2 }]}><Text style={{ color: C.air }}>{tx('Destek', 'Support', lang)}: {q.sup}</Text>. <Text style={{ color: C.fire }}>{tx('Dikkat', 'Caution', lang)}: {q.cau}</Text></Text>
           </View>
         ))}

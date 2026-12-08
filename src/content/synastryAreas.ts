@@ -123,6 +123,13 @@ export function areas(sc: Scored[]): AreaResult[] {
 }
 
 // ---------------- Kısa özet ----------------
+function withWhy(base: L, list: Scored[], used: Set<Scored>): L {
+  const s = list.find(x => !used.has(x));
+  if (!s) return base;
+  used.add(s);
+  const c = contactPhrase(s);
+  return l(`${base.tr.replace(/\.$/, '')} (${c.tr}).`, `${base.en.replace(/\.$/, '')} (${c.en}).`);
+}
 export interface Summary { support: number; challenge: number; status: L; easy: L[]; watch: L[] }
 export function summary(sc: Scored[], ar: AreaResult[]): Summary {
   let sp = 0, ch = 0;
@@ -130,10 +137,12 @@ export function summary(sc: Scored[], ar: AreaResult[]): Summary {
   const r = sp / Math.max(1, sp + ch);
   const status = r >= 0.62 ? l('Çok uyumlu', 'Very harmonious') : r >= 0.53 ? l('Uyumlu', 'Harmonious') : r >= 0.45 ? l('Dengeli', 'Balanced') : l('Emek isteyen', 'Needs effort');
   const sorted = [...ar].sort((a, b) => b.score - a.score);
+  const shownWhy = new Set<Scored>();
   return {
     support: Math.round(sp), challenge: Math.round(ch), status,
-    easy: sorted.filter(a => a.band === 'veryGood' || a.band === 'good' || a.score > 0).slice(0, 3).map(a => a.def.easy),
-    watch: [...sorted].reverse().filter(a => a.band === 'effort' || a.band === 'muchEffort' || a.score < 0).slice(0, 3).map(a => a.def.watch),
+    // her maddenin yanında onu en çok taşıyan temas: genel cümle neye dayandığını göstersin (aynı temas iki kez gösterilmez)
+    easy: sorted.filter(a => a.band === 'veryGood' || a.band === 'good' || a.score > 0).slice(0, 3).map(a => withWhy(a.def.easy, a.sup, shownWhy)),
+    watch: [...sorted].reverse().filter(a => a.band === 'effort' || a.band === 'muchEffort' || a.score < 0).slice(0, 3).map(a => withWhy(a.def.watch, a.cha, shownWhy)),
   };
 }
 
@@ -157,8 +166,27 @@ const QUESTIONS: QDef[] = [
     mixed: l('Destekleyici ve zorlayıcı göstergeler dengede. İlişki büyütücü olabilir; bunun için zor başlıklarda birlikte çalışmak gerekir.', 'Supportive and challenging indicators are balanced. The relationship can be empowering if you work together on the hard themes.'),
     no: l('Zorlayıcı göstergeler ağır basıyor; ilişki farkındalık olmadan yorucu olabilir. Bilinçli emek, sınırlar ve şefkat dengeyi değiştirebilir.', 'Challenging indicators dominate; without awareness the bond can be tiring. Conscious effort, boundaries and compassion can shift the balance.') },
 ];
-export interface QResult { q: L; text: L; sup: number; cau: number }
+export interface QResult { q: L; text: L; sup: number; cau: number; why?: L }
+/** "senin Venüs’ün" / "onun Satürn’ü" biçimleri (x.b okuyanın, x.a diğerinin noktası) */
+const YOUR: Record<string, [string, string]> = {
+  sun: ['Güneş’in', 'Sun'], moon: ['Ay’ın', 'Moon'], mercury: ['Merkür’ün', 'Mercury'], venus: ['Venüs’ün', 'Venus'], mars: ['Mars’ın', 'Mars'], jupiter: ['Jüpiter’in', 'Jupiter'],
+  saturn: ['Satürn’ün', 'Saturn'], uranus: ['Uranüs’ün', 'Uranus'], neptune: ['Neptün’ün', 'Neptune'], pluto: ['Plüton’un', 'Pluto'], node: ['Ay Düğümün', 'Node'], asc: ['Yükselenin', 'Ascendant'],
+  mc: ['MC’n', 'Midheaven'], chiron: ['Chiron’un', 'Chiron'], juno: ['Juno’n', 'Juno'], lilith: ['Lilith’in', 'Lilith'], ceres: ['Ceres’in', 'Ceres'], pallas: ['Pallas’ın', 'Pallas'], vesta: ['Vesta’n', 'Vesta'], fortune: ['Şans Noktan', 'Part of Fortune'],
+};
+const THEIR: Record<string, string> = {
+  sun: 'Güneş’i', moon: 'Ay’ı', mercury: 'Merkür’ü', venus: 'Venüs’ü', mars: 'Mars’ı', jupiter: 'Jüpiter’i', saturn: 'Satürn’ü', uranus: 'Uranüs’ü', neptune: 'Neptün’ü', pluto: 'Plüton’u', node: 'Ay Düğümü', asc: 'Yükseleni',
+  mc: 'MC’si', chiron: 'Chiron’u', juno: 'Juno’su', lilith: 'Lilith’i', ceres: 'Ceres’i', pallas: 'Pallas’ı', vesta: 'Vesta’sı', fortune: 'Şans Noktası',
+};
+/** Bir çapraz teması düz dille anlatır: "senin Venüs’ün ile onun Satürn’ü arasındaki gerilim" */
+export function contactPhrase(s: Scored): L {
+  const b = s.x.b as string, a = s.x.a as string;
+  const yt = YOUR[b]?.[0] ?? b, ye = YOUR[b]?.[1] ?? b, tt = THEIR[a] ?? a, te = YOUR[a]?.[1] ?? a;
+  const tr = s.x.type === 'conjunction' ? 'kaynaşma' : s.pol > 0 ? 'uyum' : 'gerilim';
+  const en = s.x.type === 'conjunction' ? 'fusion' : s.pol > 0 ? 'harmony' : 'tension';
+  return l(`senin ${yt} ile onun ${tt} arasındaki ${tr}`, `the ${en} between your ${ye} and their ${te}`);
+}
 export function questions(sc: Scored[]): QResult[] {
+  const usedWhy = new Set<Scored>();
   return QUESTIONS.map(d => {
     let sp = 0, ca = 0;
     for (const s of sc) {
@@ -167,7 +195,14 @@ export function questions(sc: Scored[]): QResult[] {
       if (v > 0) sp += v; else ca -= v;
     }
     const r = sp / Math.max(1, sp + ca);
-    return { q: d.q, text: r >= 0.6 ? d.yes : r >= 0.45 ? d.mixed : d.no, sup: Math.round(sp), cau: Math.round(ca) };
+    // cevabı en çok belirleyen iki temas: genel cevabın neye dayandığı görünsün
+    // iki ucu da bu sorunun konusundaki temaslar öne alınır; bir temas yalnızca bir sorunun gerekçesi olur
+    const fit = (s: Scored) => !d.focus.length ? 1 : (d.focus.includes(s.x.a) ? 1 : 0) + (d.focus.includes(s.x.b) ? 1 : 0);
+    const rel = sc.filter(s => fit(s) > 0 && !usedWhy.has(s)).sort((p, q) => q.strength * fit(q) - p.strength * fit(p));
+    const pick = [rel.find(s => s.pol > 0), rel.find(s => s.pol < 0)].filter((x): x is Scored => !!x).sort((p, q) => q.strength - p.strength);
+    pick.forEach(x => usedWhy.add(x));
+    const why = pick.length ? l(`Bunu en çok belirleyen: ${pick.map(x => contactPhrase(x).tr).join(' ve ')}.`, `Driven most by ${pick.map(x => contactPhrase(x).en).join(' and ')}.`) : undefined;
+    return { q: d.q, text: r >= 0.6 ? d.yes : r >= 0.45 ? d.mixed : d.no, sup: Math.round(sp), cau: Math.round(ca), why };
   });
 }
 
