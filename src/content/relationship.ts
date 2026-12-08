@@ -374,15 +374,19 @@ export function synLongText(mine: K, theirs: K, type: AspectType, them: string, 
     `Bu ${aspNm(type).tr} açı, senin ${A.theme.tr} tarafınla ${g} ${B.theme.tr} tarafını ${LINK[type].tr}.`,
     `This ${aspNm(type).en} ${LINK[type].en} your ${A.theme.en} and ${ge} ${B.theme.en}.`,
   );
-  const typeLine = hashPick(TYPE_LINES[n], mine, theirs);
   let m: L;
-  if (n === 'harmonious') m = l(`Senin ${A.name.tr} enerjin ${A.gift.tr}; onun ${B.name.tr} enerjisi ise ${B.gift.tr}.`, `Your ${A.name.en} ${A.gift.en}; their ${B.name.en} ${B.gift.en}.`);
+  if (n === 'harmonious') m = mine === theirs
+    ? l(`İkinizde de aynı ${A.name.tr} birbirini tanıyor: ${A.gift.tr}.`, `The same ${A.name.en} recognises itself in both of you: it ${A.gift.en}.`)
+    : l(`Senin ${A.name.tr} tarafın ${A.gift.tr}; onun ${B.name.tr} tarafı ise ${B.gift.tr}.`, `Your ${A.name.en} ${A.gift.en}; their ${B.name.en} ${B.gift.en}.`);
   else if (n === 'fusion') m = l(`Bu kavuşumda senin ${A.key.tr} temanla onun ${B.key.tr} teması aynı noktada buluşur; birbirinizi bu alanda çok güçlü hissedersiniz.${HARD.has(mine) || HARD.has(theirs) ? ` Yine de ${(HARD.has(mine) ? A : B).risk.tr}.` : ''}`, `In this conjunction your ${A.key.en} and their ${B.key.en} meet at the same point; you feel each other very strongly here.${HARD.has(mine) || HARD.has(theirs) ? ` Still, ${(HARD.has(mine) ? A : B).risk.en}.` : ''}`);
-  else m = l(`Senin tarafında ${A.risk.tr}; onun tarafında ise ${B.risk.tr}.`, `On your side, ${A.risk.en}; on their side, ${B.risk.en}.`);
+  else m = mine === theirs
+    ? l(`İkiniz de aynı şeyi farklı zamanlarda istiyorsunuz: ${A.risk.tr}, üstelik iki taraftan birden.`, `You both want the same thing at different times: ${A.risk.en}, from both sides at once.`)
+    : l(`Senin tarafında ${A.risk.tr}; onun tarafında ise ${B.risk.tr}.`, `On your side, ${A.risk.en}; on their side, ${B.risk.en}.`);
   const tipOwner = HARD.has(theirs) ? B : HARD.has(mine) ? A : A;
   return {
-    tr: [first.tr, pair?.tr, typeLine.tr, m.tr, tipOwner.tip.tr, CLOSE[n].tr].filter(Boolean).join(' '),
-    en: [first.en, pair?.en, typeLine.en, m.en, tipOwner.tip.en, CLOSE[n].en].filter(Boolean).join(' '),
+    // kalıp "tip" ve "kapanış" cümleleri her yorumda aynı tekrar ettiği için çıkarıldı; yalnızca kısa kalıp yoksa tip cümlesi kalır
+    tr: [first.tr, pair?.tr, m.tr, pair ? '' : tipOwner.tip.tr].filter(Boolean).join(' '),
+    en: [first.en, pair?.en, m.en, pair ? '' : tipOwner.tip.en].filter(Boolean).join(' '),
   };
 }
 
