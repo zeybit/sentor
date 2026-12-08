@@ -13,6 +13,7 @@ function endsVowel(w: string) { return VOW.includes(w[w.length - 1] ?? ''); }
 const back = (v: string) => 'aıou'.includes(v);
 export function trForms(name: string) {
   const n = name.trim() || 'O';
+  if (!/[aıoueiöüâîû]/i.test(n)) return { nom: n, gen: `${n}'nin`, acc: `${n}'yi`, dat: `${n}'ye` }; // harf adlarıyla okunan kısaltma (zz)
   const v = lastVowel(n), vw = endsVowel(n);
   const h4 = 'aı'.includes(v) ? 'ı' : 'ei'.includes(v) ? 'i' : 'ou'.includes(v) ? 'u' : 'ü';
   const h2 = back(v) ? 'a' : 'e';

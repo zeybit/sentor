@@ -123,6 +123,21 @@ export function eventChart(ev: RelEvent, place: { lat: number; lon: number; tz: 
 }
 
 // ---------------- kişinin aşk kalıpları (doğum haritası) ----------------
+const YOU_TRUTH: Record<string, string> = {
+  'sevgiyi göstermekte cimridir. Bu soğukluk karşısındakinden değil, kendi korkusundan gelir ve kendiliğinden geçmez.': 'Sen sevgiyi göstermekte cimrisin. Bu soğukluk karşındakinden değil, kendi korkundan gelir ve kendiliğinden geçmez.',
+  'bağlandıkça kaçar. Bu bir dönem meselesi değil, doğuştan gelen kalıbı.': 'Sen bağlandıkça kaçarsın. Bu bir dönem meselesi değil, doğuştan gelen kalıbın.',
+  'baskı altında kalınca kaçar. Bu karşısındakinin suçu değil, onun kalıbı; tekrar eder.': 'Sen baskı altında kalınca kaçarsın. Bu karşındakinin suçu değil, senin kalıbın; tekrar eder.',
+  'karşısındakini olduğu kişi olarak değil, olmasını istediği kişi olarak sever.': 'Sen karşındakini olduğu kişi olarak değil, olmasını istediğin kişi olarak seversin.',
+  'sevdiğinde kontrol eder. Kıskançlık bu ilişkide yan etki değil, merkezde.': 'Sen sevdiğinde kontrol edersin. Kıskançlık bu ilişkide yan etki değil, merkezde.',
+  'terk edilmekten korktuğu için önce kendisi güç kurar; bu da ilişkiyi zehirler.': 'Sen terk edilmekten korktuğun için önce kendin güç kurarsın; bu da ilişkiyi zehirler.',
+  'kavgada kazanmak ister; uzlaşma onun için yenilgi gibidir.': 'Sen kavgada kazanmak istersin; uzlaşma senin için yenilgi gibidir.',
+  'ihtiyacını söylemez, sonra anlaşılmadığı için küser.': 'Sen ihtiyacını söylemezsin, sonra anlaşılmadığın için küsersin.',
+  'netlik vermez; belirsizliği bir korunma yöntemi olarak kullanır.': 'Sen netlik vermezsin; belirsizliği bir korunma yöntemi olarak kullanırsın.',
+  'geçmişi tam kapatmaz; eskiler hep bir köşede durur.': 'Sen geçmişi tam kapatmazsın; eskiler hep bir köşede durur.',
+  'için ilişki hafif bir şey değildir; ya ciddi ya hiç.': 'Senin için ilişki hafif bir şey değildir; ya ciddi ya hiç.',
+};
+/** Okuyan kişinin kalıp gerçeğini "sen" diline çevirir (karşılığı yoksa olduğu gibi bırakır) */
+const youTruth = (t: string, name: string) => { const k = t.startsWith(name + ' ') ? t.slice(name.length + 1) : t; return YOU_TRUTH[k] ?? t; };
 interface Pattern { w: number; tech: string; text: string; voice?: string; truth?: string; good?: boolean }
 export function lovePatterns(p: Person): Pattern[] {
   const c = p.chart, N = p.name || 'Bu kişi';
@@ -862,6 +877,9 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
     future.push(win.length ? `Önümüzdeki aylarda öne çıkanlar: ${win.join('; ')}.${tm.venusRx ? ` ${halfMonth(tm.venusRx.start)} civarı eski aşkların geri döndüğü klasik bir dönem; bir temas olabilir ama bu bir değişim değil, nostaljidir.` : ''}` : 'Önümüzdeki aylarda ilişkiye değen belirgin bir dönem görünmüyor; sakin bir dönem.');
   }
   future.push(`${LESSON[dom]} Bunlar kesinlik değil, eğilim: ne olacağını haritalar değil, ${partner ? 'ikinizin' : 'senin'} bu kalıplarla ne yaptığın${partner ? '' : ''} belirler.`.replace('ikinizin bu kalıplarla ne yaptığın', 'ikinizin bu kalıplarla ne yaptığı'));
-  for (const x of pats) for (const pt of x.list) if (pt.truth && truths.length < 5 && !JARGON.test(pt.truth)) truths.push(pt.truth);
+  // okuyan kişinin kendi kalıpları "sen" diliyle, diğerininki adıyla
+  // olay gerçeklerinden en çok üçü, ardından her kişiden birer kişisel gerçek (okuyana "sen" diliyle)
+  truths.splice(3);
+  for (const [pi, x] of pats.entries()) { const pt = x.list.find(q => q.truth && !JARGON.test(q.truth)); if (pt?.truth) truths.push(pi === 0 ? youTruth(pt.truth, me.name) : pt.truth); }
   return { badge: partner ? 'Çift harita + an haritaları' : 'Tek harita + an haritaları', title: STORY_TITLE[dom] ?? STORY_TITLE[''], acts, core, future, truths: [...new Set(truths)].slice(0, 5), empty: !events.length };
 }
