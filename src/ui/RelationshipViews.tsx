@@ -10,6 +10,7 @@ import { score, areas, summary, questions, intimacy, topAspects, BAND, INTIMACY,
 import { Expand, P, Section, Sub, st, useLayout } from './kit';
 import { BondMap, HouseRing, IdentityCard, HouseDonut, RelTimeline, ShareCard, RadarOverride } from './RelViz';
 import { overlays, overlaySummary, trForms, OverlayRow } from '../content/overlays';
+import { hasSynText } from '../content/synLookup';
 import { strength } from './Readings';
 import { C, F, serif } from '../theme';
 
@@ -50,7 +51,9 @@ export function SynastryReport({ me, them, cross, myName, theirName, lang, aster
   }, [cross, me, them]);
   const name = (k: K) => relName(k)[lang];
   const line = (s: Scored) => `${lang === 'tr' ? 'Senin' : 'Your'} ${name(s.x.b)} ${ASPECT_INFO[s.x.type].name[lang].replace(/\s*\(.*\)/, '')} ${lang === 'tr' ? 'onun' : 'their'} ${name(s.x.a)}`;
-  const shown = cross.filter(x => asteroids || (!ASTS.includes(x.a as BodyId) && !ASTS.includes(x.b as BodyId)));
+  // kişiye özel yazılmış yorumu olan temaslar önce (sıkılığa göre), genel şablonlu olanlar sonra
+  const shown = cross.filter(x => asteroids || (!ASTS.includes(x.a as BodyId) && !ASTS.includes(x.b as BodyId)))
+    .sort((p, q) => Number(hasSynText(q.a as string, q.b as string)) - Number(hasSynText(p.a as string, p.b as string)) || p.orb - q.orb);
   const { inner } = useLayout();
   const w = Math.min(inner(660), 660);
 
@@ -98,14 +101,16 @@ export function SynastryReport({ me, them, cross, myName, theirName, lang, aster
 
       <Section title={tx('Birbirinizin evlerine düşen gezegenler', 'Planets in each other’s houses', lang)} sub={tx('Bir kişinin gezegeni diğerinin hangi evine düşüyorsa, o kişi karşısındakinin hayatında tam o alana dokunur.', 'Where one person’s planet falls in the other’s chart shows which area of the other’s life they touch.', lang)}>
         {([[them, me, theirName, myName], [me, them, myName, theirName]] as [Chart, Chart, string, string][]).map(([o, h, on, hn], gi) => {
-          const rows = overlays(o, h, on || tx('Partner', 'Partner', lang), hn || tx('Sen', 'You', lang));
-          const sum = overlaySummary(rows, on || 'Partner', hn || 'Sen');
-          const title = lang === 'tr' ? `${trForms(on || 'Partner').gen} gezegenleri → ${trForms(hn || 'Sen').gen} evleri` : `${on || 'Partner'}’s planets → ${hn || 'your'} houses`;
+          const view = gi === 0 ? 'in' as const : 'out' as const;
+          const rows = overlays(o, h, on || tx('Partner', 'Partner', lang), hn || tx('Sen', 'You', lang), view);
+          const sum = overlaySummary(rows, on || 'Partner', hn || 'Sen', view);
+          const other = gi === 0 ? (on || 'Partner') : (hn || 'Partner');
+          const title = lang === 'tr' ? (gi === 0 ? `${trForms(other).gen} gezegenleri → senin evlerin` : `Senin gezegenlerin → ${trForms(other).gen} evleri`) : (gi === 0 ? `${other}’s planets → your houses` : `Your planets → ${other}’s houses`);
           return (
             <View key={gi} style={{ marginBottom: 28 }}>
               <Head>{title}</Head>
               {!rows.length ? <Sub style={{ marginTop: 6 }}>{tx(`${hn || 'Bu kişi'} için doğum saati bilinmediğinden evler hesaplanamıyor.`, `Houses can’t be calculated without ${hn || 'this person'}’s birth time.`, lang)}</Sub> : <>
-                <View style={{ marginTop: 10 }}><HouseRing rows={rows} title={lang === 'tr' ? `${trForms(on || 'Partner').gen} gezegenleri, ${trForms(hn || 'Sen').gen} evlerinde` : `${on || 'Partner'}’s planets in ${hn || 'your'} houses`} lang={lang} size={Math.min(w, 320)} /></View>
+                <View style={{ marginTop: 10 }}><HouseRing rows={rows} title={lang === 'tr' ? (gi === 0 ? `${trForms(other).gen} gezegenleri, senin evlerinde` : `Senin gezegenlerin, ${trForms(other).gen} evlerinde`) : (gi === 0 ? `${other}’s planets in your houses` : `Your planets in ${other}’s houses`)} lang={lang} size={Math.min(w, 320)} /></View>
                 {sum ? <P style={{ marginTop: 10, fontWeight: '600' }}>{sum[lang]}</P> : null}
                 <Expand more={tx('Tüm yorumları göster', 'Show all readings', lang)} less={tx('Daha az', 'Less', lang)} initial={5} items={[...rows].sort((x, y) => rank(y) - rank(x)).map(r => <Item key={r.body} title={r.title[lang]} body={r.text[lang]} />)} />
               </>}
@@ -130,10 +135,10 @@ export function SynastryReport({ me, them, cross, myName, theirName, lang, aster
       </Section>
 
       <Section title={tx('En Kolaylaştırıcı Açılar', 'Most Supportive Aspects', lang)}>
-        {data.top.easy.map((s, i) => <Item key={i} title={synTitle(s.x.b, s.x.a, s.x.type, theirName)[lang]} meta={`${strength(s.x.orb, lang)}. ${tx('Neden önemli?', 'Why it matters', lang)}`} body={synWhy(s.x.b, s.x.a, s.x.type)[lang]} />)}
+        {data.top.easy.map((s, i) => <Item key={i} title={synTitle(s.x.b, s.x.a, s.x.type, theirName)[lang]} meta={`${strength(s.x.orb, lang)}. ${tx('Neden önemli?', 'Why it matters', lang)}`} body={synWhy(s.x.b, s.x.a, s.x.type, theirName)[lang]} />)}
       </Section>
       <Section title={tx('En Çok Dikkat İsteyen Açılar', 'Aspects Needing Most Care', lang)}>
-        {data.top.hard.map((s, i) => <Item key={i} title={synTitle(s.x.b, s.x.a, s.x.type, theirName)[lang]} meta={`${strength(s.x.orb, lang)}. ${tx('Neden dikkat ister?', 'Why it needs care', lang)}`} body={synWhy(s.x.b, s.x.a, s.x.type)[lang]} />)}
+        {data.top.hard.map((s, i) => <Item key={i} title={synTitle(s.x.b, s.x.a, s.x.type, theirName)[lang]} meta={`${strength(s.x.orb, lang)}. ${tx('Neden dikkat ister?', 'Why it needs care', lang)}`} body={synWhy(s.x.b, s.x.a, s.x.type, theirName)[lang]} />)}
         <Sub style={{ marginTop: 6 }}>{tx('Zorlayıcı açılar ilişkiyi bitirmek zorunda değildir; doğru farkındalıkla tarafların birbirini daha iyi anlamasına yardım eder.', 'Challenging aspects need not end a relationship; with awareness they help you understand each other better.', lang)}</Sub>
       </Section>
 

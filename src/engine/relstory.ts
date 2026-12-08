@@ -6,6 +6,7 @@ import { computeChart, bodyLon, norm, angleDiff, PLANETS, SIGN_RULERS } from './
 import { compositeChart } from './techniques';
 import { SIGNS } from '../content/base';
 import { personalReact, kindOf, patternNames, actOpening, marsLine, overlayLine, overlayLine3, dscMatch } from './relstoryPersonal';
+import { synText, hasSynText } from '../content/synLookup';
 
 export type EvType = 'meet' | 'firstMove' | 'firstDate' | 'start' | 'breakup' | 'reunion';
 export interface RelEvent { id: string; type: EvType; date: string; time?: string; place?: { label: string; lat: number; lon: number; tz: string } }
@@ -211,6 +212,23 @@ export function synastryHonest(A: Person, B: Person) {
   each('uranus', 'moon', HARD, (h, i) => { rs += 2; rub.push({ tech: T(h, i), text: `${other(i)} yanında hiç güvende hissetmez; ${gen(nameOf(i))} ne yapacağı belli değildir.`, you: i ? `${B.name} yanında hiç güvende hissetmez; senin ne yapacağın belli değildir.` : `onun yanında hiç güvende hissetmezsin; ${gen(B.name)} ne yapacağı belli değildir.` }); });
   each('mars', 'mars', ['square', 'opposition'], (h, i) => { if (!i) return; rs += 2; rub.push({ tech: T(h, i), text: 'İkisinin de harekete geçme biçimi çatışıyor; küçük konular kavgaya döner.', you: 'ikinizin de harekete geçme biçimi çatışıyor; küçük konular kavgaya döner.' }); });
   return { pull, rub, ps, rs };
+}
+
+/** Elle yazılmış sinastri metinlerinden çekim / sürtüşme maddeleri (A okuyan kişi, "sen" diliyle) */
+export function synTableItems(A: Person, B: Person, kind: 'pull' | 'rub', n = 5): Item[] {
+  const pts: Pt[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'node'];
+  const outer = ['jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'node'], heavy = ['saturn', 'uranus', 'neptune', 'pluto'];
+  const xs = cross(A.chart, timedOf(A.chart) ? [...pts, 'asc'] : pts, B.chart, timedOf(B.chart) ? [...pts, 'asc'] : pts, ['conjunction', 'trine', 'sextile', 'square', 'opposition'], 4)
+    .filter(h => hasSynText(h.a as string, h.b as string) && !(outer.includes(h.a as string) && outer.includes(h.b as string)))
+    .filter(h => {
+      const hard = h.type === 'square' || h.type === 'opposition' || (h.type === 'conjunction' && (heavy.includes(h.a as string) || heavy.includes(h.b as string)));
+      return kind === 'rub' ? hard : !hard;
+    })
+    .sort((x, y) => x.orb - y.orb).slice(0, n);
+  return xs.map(h => {
+    const t = synText(h.a as string, h.b as string, h.type, B.name)!.tr;
+    return { tech: `${gen(A.name)} ${poss(NM[h.a])} (${posTxt(A.chart, h.a)}) ${ASP_TR[h.type]} ${gen(B.name)} ${poss(NM[h.b])} (${posTxt(B.chart, h.b)}) · ${orbTxt(h.orb)}`, text: t };
+  });
 }
 
 // ---------------- kompozit zamanlama ----------------
@@ -496,8 +514,9 @@ export function fullStory(me: Person, partner: Person | null, events: { ev: RelE
   let syn: ReturnType<typeof synastryHonest> | null = null;
   if (partner) {
     syn = synastryHonest(me, partner);
-    secs.push({ emoji: '💞', title: 'İkisi arasındaki çekim', items: syn.pull.length ? syn.pull.slice(0, 5) : [{ tech: 'Belirgin çekim açısı yok', text: 'Klasik çekim açıları zayıf; bu bağ daha çok koşullar ve alışkanlıkla yürümüş.' }] });
-    secs.push({ emoji: '⚡', title: 'Sürtüşme noktaları', items: syn.rub.length ? syn.rub.slice(0, 5) : [{ tech: 'Ağır sürtüşme açısı yok', text: 'Haritalar arasında yıkıcı bir açı görünmüyor; sorunlar daha çok kişisel kalıplardan geliyor.' }] });
+    const tPull = synTableItems(me, partner, 'pull'), tRub = synTableItems(me, partner, 'rub');
+    secs.push({ emoji: '💞', title: 'İkisi arasındaki çekim', items: tPull.length ? tPull : syn.pull.length ? syn.pull.slice(0, 5) : [{ tech: 'Belirgin çekim açısı yok', text: 'Klasik çekim açıları zayıf; bu bağ daha çok koşullar ve alışkanlıkla yürümüş.' }] });
+    secs.push({ emoji: '⚡', title: 'Sürtüşme noktaları', items: tRub.length ? tRub : syn.rub.length ? syn.rub.slice(0, 5) : [{ tech: 'Ağır sürtüşme açısı yok', text: 'Haritalar arasında yıkıcı bir açı görünmüyor; sorunlar daha çok kişisel kalıplardan geliyor.' }] });
     const hv = (l: Pattern[]) => l.filter(x => !x.good).reduce((a, b) => a + b.w, 0);
     const [a, b] = pats.map(x => hv(x.list));
     if (Math.abs(a - b) >= 3) { const w = a > b ? me : partner; truths.push(`${gen(w.name)} haritasındaki aşk kalıpları belirgin şekilde daha ağır. “İkiniz de eşit sorumlusunuz” demek dürüst olmaz; ilişkiyi asıl zorlayan kalıplar onda.`); }
@@ -717,6 +736,11 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
   const profSeen = new Set<string>(), ovUsed = new Set<string>();
   const kindSeen = new Set<string>(), patSeen = new Set<string>(), synUsed = new Set<string>(), lpUsed = new Set<string>();
   const syn = partner ? synastryHonest(me, partner) : null;
+  const synPts: Pt[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'node'];
+  const synPool = partner ? cross(me.chart, timedOf(me.chart) ? [...synPts, 'asc'] : synPts, partner.chart, timedOf(partner.chart) ? [...synPts, 'asc'] : synPts, ['conjunction', 'trine', 'sextile', 'square', 'opposition'], 4)
+    .filter(h => hasSynText(h.a as string, h.b as string) && !(['jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'node'].includes(h.a as string) && ['jupiter', 'saturn', 'uranus', 'neptune', 'pluto', 'node'].includes(h.b as string)))
+    .sort((x, y) => x.orb - y.orb) : [];
+  const synPoolUsed = new Set<typeof synPool[number]>();
   const said = new Set<string>(), sentSeen = new Set<string>();
   const sceneSeen = new Map<string, number>(), moodSeen = new Set<string>(), phaseSeen = new Set<string>(), retroSeen = new Set<string>(), spotSeen = new Map<string, number>();
   groups.forEach((g, gi) => {
@@ -816,7 +840,17 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
           const lp = lovePatterns(ps).find(x => !JARGON.test(x.text) && !lpUsed.has(x.text) && !usedPairs.some(([a, b]) => x.tech.includes(a) && x.tech.includes(b)));
           if (lp) { lpUsed.add(lp.text); p4.push(ps === me ? `Bu perdede haritandaki başka bir kalıp öne çıktı: “${firstSent(lp.text).replace(/\.$/, '').replace(/“/g, '‘').replace(/”/g, '’')}”. Bu kez seni yönlendiren buydu.` : `${gen(ps.name)} haritasındaki bir kalıp da bu perdede devredeydi: “${firstSent(lp.text).replace(/\.$/, '').replace(/“/g, '‘').replace(/”/g, '’')}”.`); notes.push(`${ps.name}: ${lp.tech}`); }
         }
-        if (syn) {
+        // önce iki haritaya özel, elle yazılmış sinastri metinleri (okuyana "sen" diye); perde türüne uygun olanı, en sıkı temastan başlayarak
+        const want = kd === 'breakup' ? ['square', 'opposition'] : ['conjunction', 'trine', 'sextile'];
+        const sp = synPool.find(h => !synPoolUsed.has(h) && want.includes(h.type)) ?? synPool.find(h => !synPoolUsed.has(h));
+        if (sp && partner) {
+          synPoolUsed.add(sp);
+          const st = synText(sp.a as string, sp.b as string, sp.type, partner.name)!;
+          const two = (st.tr.match(/[^.!?]+[.!?]+/g) ?? [st.tr]).slice(0, 2).join(' ').trim();
+          const so = pickOnce(SYN_OPEN, said);
+          p4.push(so ? `${so} ${two.startsWith(partner.name) ? two : lowFirst(two)}` : two);
+          notes.push(`Sinastri: ${gen(me.name)} ${poss(NM[sp.a])} ${ASP_TR[sp.type]} ${gen(partner.name)} ${poss(NM[sp.b])} · ${orbTxt(sp.orb)}`);
+        } else if (syn) {
           const pool = [...(kd === 'breakup' ? syn.rub : syn.pull), ...(kd === 'breakup' ? syn.pull : syn.rub)].filter(x => !JARGON.test(x.text) && !synUsed.has(x.text));
           if (pool[0]) { synUsed.add(pool[0].text); const t = pool[0].you ?? (persons.some(q => pool[0].text.startsWith(q.name)) ? pool[0].text : lowFirst(pool[0].text)); { const so = pickOnce(SYN_OPEN, said); p4.push(so ? `${so} ${t}` : persons.some(q => t.startsWith(q.name)) ? t : t.charAt(0).toLocaleUpperCase('tr') + t.slice(1)); } notes.push(`Sinastri: ${pool[0].tech}`); }
         }
@@ -865,7 +899,7 @@ export function storyActs(me: Person, partner: Person | null, events: { ev: RelE
     const pLine = pats[1]?.list.slice(0, 2).map(x => firstSent(x.text)).join(' ');
     const q = (l?: { text: string }[]) => (l ?? []).slice(0, 2).map(x => `“${firstSent(x.text).replace(/\.$/, '').replace(/“/g, '‘').replace(/”/g, '’')}”`).join(' ve ');
     const meQ = q(pats[0]?.list), pQ = q(pats[1]?.list);
-    core.push(`${syn.ps >= syn.rs + 4 ? 'Aranızdaki çekim gerçek ve güçlü; sizi birbirinize iten şey sıradan bir merak değil.' : syn.rs >= syn.ps + 4 ? 'Aranızda çekimden çok sürtünme var; birbirinize dokundukça bir yerler acıyor.' : 'Aranızda hem güçlü bir çekim hem de güçlü bir sürtünme var: böyle bağlar kolay bitmez ama sürekli acıtır.'} ${meLine ? `Senin haritanda öne çıkan kalıplar: ${meQ}.` : ''} ${pLine ? `${gen(partner.name)} haritasında ise: ${pQ}.` : ''}`.trim());
+    core.push(`${syn.ps >= syn.rs + 4 ? 'Aranızdaki çekim gerçek ve güçlü; sizi birbirinize iten şey sıradan bir merak değil.' : syn.rs >= syn.ps + 4 ? 'Aranızda çekimden çok sürtünme var; birbirinize dokundukça bir yerler acıyor.' : 'Aranızda hem güçlü bir çekim hem de güçlü bir sürtünme var: böyle bağlar kolay bitmez ama sürekli acıtır.'} ${meLine ? `Senin haritanda öne çıkan kalıplar: ${meQ}.` : ''} ${pLine ? `${gen(partner.name)} haritasında ise: ${pQ}.` : ''}`.trim().replace(/\s{2,}/g, ' ').trim());
   } else if (meLine) core.push(`Bu hikâyede değişmeyen şey senin aşk kalıbın: ${meLine} Karşına kim çıkarsa çıksın, bu kalıp hikâyeye yön veriyor.`);
   const nights = sorted.filter(e => timedOf(e.c) && nightOf(e.ev.time)).length;
   const c2: string[] = [];

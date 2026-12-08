@@ -1,6 +1,7 @@
 // İlişki yorumları (kompozit, Davison, sinastri) — Astrology Master tarzı: her başlık için uzun paragraf.
 // Tüm metinler özgündür.
 import type { AspectType, BodyId } from '../engine/astro';
+import { synText } from './synLookup';
 import { L, SIGNS, DIGNITY, ASPECT_INFO } from './base';
 
 type K = BodyId | 'asc' | 'mc';
@@ -351,7 +352,8 @@ export function genitiveTr(name: string): string {
   const last = vowels ? vowels[vowels.length - 1] : 'e';
   const v = { a: 'ı', ı: 'ı', e: 'i', i: 'i', o: 'u', u: 'u', ö: 'ü', ü: 'ü' }[last as 'a'] ?? 'i';
   const endsVowel = /[aeıioöuü]$/i.test(n);
-  return `${n}'${endsVowel ? 'n' : ''}${v}n`;
+  if (!vowels) return `${n}’nin`; // harf adlarıyla okunan kısaltma (zz)
+  return `${n}’${endsVowel ? 'n' : ''}${v}n`;
 }
 export const genitiveEn = (name: string) => (name.trim() ? `${name.trim()}’s` : 'their');
 
@@ -365,6 +367,9 @@ export function synTitle(mine: K, theirs: K, type: AspectType, them: string): L 
 
 /** Sinastri açı paragrafı */
 export function synLongText(mine: K, theirs: K, type: AspectType, them: string, pair?: L | null): L {
+  // önce bu iki noktaya özel, okuyana "sen" diye yazılmış metin; yoksa genel şablon
+  const own = synText(mine as string, theirs as string, type, them);
+  if (own) return own;
   const A = REL[mine], B = REL[theirs];
   if (!A || !B) return ASPECT_INFO[type].desc;
   const n = nat(type);
@@ -391,7 +396,9 @@ export function synLongText(mine: K, theirs: K, type: AspectType, them: string, 
 }
 
 /** Kısa "Neden önemli?" cümlesi */
-export function synWhy(a: K, b: K, type: AspectType): L {
+export function synWhy(a: K, b: K, type: AspectType, them = ''): L {
+  const own = synText(a as string, b as string, type, them);
+  if (own) { const fs = (t: string) => (t.match(/^.+?[.!?](\s|$)/)?.[0] ?? t).trim(); return { tr: fs(own.tr), en: fs(own.en) }; }
   const A = REL[a], B = REL[b];
   if (!A || !B) return ASPECT_INFO[type].desc;
   const n = nat(type);

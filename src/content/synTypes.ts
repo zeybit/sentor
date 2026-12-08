@@ -15,6 +15,11 @@ export interface OvText { in: L; out: L }
 /** Türkçe yer tutucular: {O} yalın, {Onun} ilgi, {Onu} belirtme, {Ona} yönelme, {Ondan} ayrılma, {Onda} bulunma, {Oyla} birliktelik. İngilizce: {O}, {Onun}=possessive */
 export function fillName(text: string, name: string, lang: 'tr' | 'en'): string {
   const n = name.trim() || (lang === 'tr' ? 'o' : 'they');
+  if (!name.trim() && lang === 'tr') {
+    // isim yoksa zamirle: o, onun, onu, ona, ondan, onda, onunla; cümle başları büyük harf
+    const t = text.replace(/\{Onun\}/g, 'onun').replace(/\{Onunla\}|\{Oyla\}/g, 'onunla').replace(/\{Onu\}/g, 'onu').replace(/\{Ona\}/g, 'ona').replace(/\{Ondan\}/g, 'ondan').replace(/\{Onda\}/g, 'onda').replace(/\{O\}/g, 'o');
+    return t.replace(/(^|[.!?]\s+)([a-zçğıöşü])/g, (_, a: string, b: string) => a + b.toLocaleUpperCase('tr'));
+  }
   if (lang === 'en') return text.replace(/\{Onun\}/g, name.trim() ? `${n}’s` : 'their').replace(/\{O[a-zçğıöşü]*\}/g, n);
   const V = 'aıoueiöüâîû';
   const hasV = new RegExp(`[${V}]`, 'i').test(n);
@@ -34,5 +39,5 @@ export function fillName(text: string, name: string, lang: 'tr' | 'en'): string 
     Onda: `${n}’${d}${hasV ? a2 : 'e'}`,
     Oyla: `${n}’${vEnd ? 'y' : ''}l${hasV ? a2 : 'e'}`,
   };
-  return text.replace(/\{Onun\}/g, f.Onun).replace(/\{Onu\}/g, f.Onu).replace(/\{Ona\}/g, f.Ona).replace(/\{Ondan\}/g, f.Ondan).replace(/\{Onda\}/g, f.Onda).replace(/\{Oyla\}/g, f.Oyla).replace(/\{O\}/g, n);
+  return text.replace(/\{Onun\}/g, f.Onun).replace(/\{Onu\}/g, f.Onu).replace(/\{Ona\}/g, f.Ona).replace(/\{Ondan\}/g, f.Ondan).replace(/\{Onda\}/g, f.Onda).replace(/\{Oyla\}/g, f.Oyla).replace(/\{Onunla\}/g, f.Oyla).replace(/\{O\}/g, n);
 }

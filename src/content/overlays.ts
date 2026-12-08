@@ -13,11 +13,11 @@ function endsVowel(w: string) { return VOW.includes(w[w.length - 1] ?? ''); }
 const back = (v: string) => 'aıou'.includes(v);
 export function trForms(name: string) {
   const n = name.trim() || 'O';
-  if (!/[aıoueiöüâîû]/i.test(n)) return { nom: n, gen: `${n}'nin`, acc: `${n}'yi`, dat: `${n}'ye` }; // harf adlarıyla okunan kısaltma (zz)
+  if (!/[aıoueiöüâîû]/i.test(n)) return { nom: n, gen: `${n}’nin`, acc: `${n}’yi`, dat: `${n}’ye` }; // harf adlarıyla okunan kısaltma (zz)
   const v = lastVowel(n), vw = endsVowel(n);
   const h4 = 'aı'.includes(v) ? 'ı' : 'ei'.includes(v) ? 'i' : 'ou'.includes(v) ? 'u' : 'ü';
   const h2 = back(v) ? 'a' : 'e';
-  return { nom: n, gen: `${n}'${vw ? 'n' : ''}${h4}n`, acc: `${n}'${vw ? 'y' : ''}${h4}`, dat: `${n}'${vw ? 'y' : ''}${h2}` };
+  return { nom: n, gen: `${n}’${vw ? 'n' : ''}${h4}n`, acc: `${n}’${vw ? 'y' : ''}${h4}`, dat: `${n}’${vw ? 'y' : ''}${h2}` };
 }
 type F = ReturnType<typeof trForms>;
 const enGen = (n: string) => `${n.trim() || 'their'}’s`;
@@ -82,12 +82,16 @@ const SPECIAL: Record<string, (O: F, H: F) => L> = {
   'pluto-8': (O, H) => ({ tr: `${O.gen} Plüton'u ${H.gen} yakınlık evinde: son derece yoğun bir çekim; cinsellik, güven ve ortak para konularında derin bir dönüşüm. Bu ilişki iz bırakır.`, en: `Their Pluto is in the other's house of intimacy: an extremely intense pull, deep transformation around sex, trust and shared money. This relationship leaves a mark.` }),
 };
 
-const POSS: Record<string, string> = { sun: "Güneş'i", moon: "Ay'ı", mercury: "Merkür'ü", venus: "Venüs'ü", mars: "Mars'ı", jupiter: "Jüpiter'i", saturn: "Satürn'ü", uranus: "Uranüs'ü", neptune: "Neptün'ü", pluto: "Plüton'u", node: 'Kuzey Ay Düğümü' };
+const POSS: Record<string, string> = { sun: "Güneş’i", moon: "Ay’ı", mercury: "Merkür’ü", venus: "Venüs’ü", mars: "Mars’ı", jupiter: "Jüpiter’i", saturn: "Satürn’ü", uranus: "Uranüs’ü", neptune: "Neptün’ü", pluto: "Plüton’u", node: 'Kuzey Ay Düğümü' };
 
+import { ovText } from './synLookup';
+/** "Senin Venüs’ün" biçimi */
+const YOURP: Record<string, string> = { sun: 'Güneş’in', moon: 'Ay’ın', mercury: 'Merkür’ün', venus: 'Venüs’ün', mars: 'Mars’ın', jupiter: 'Jüpiter’in', saturn: 'Satürn’ün', uranus: 'Uranüs’ün', neptune: 'Neptün’ün', pluto: 'Plüton’un', node: 'Kuzey Ay Düğümün' };
+const ord = (h: number) => `${h}${h === 1 ? 'st' : h === 2 ? 'nd' : h === 3 ? 'rd' : 'th'}`;
 export interface OverlayRow { body: BodyId; lon: number; sign: number; house: number; title: L; text: L }
 
 /** owner'ın gezegenleri host'un evlerine nereye düşüyor */
-export function overlays(owner: Chart, host: Chart, ownerName: string, hostName: string): OverlayRow[] {
+export function overlays(owner: Chart, host: Chart, ownerName: string, hostName: string, view?: 'in' | 'out'): OverlayRow[] {
   if (!host.cusps.length) return [];
   const O = trForms(ownerName), H = trForms(hostName);
   const told = new Set<number>();
@@ -99,6 +103,15 @@ export function overlays(owner: Chart, host: Chart, ownerName: string, hostName:
     const hostEn = again ? `This planet too falls in the other's ${house}th house; several planets in one house show this area is especially affected.` : HOST[house - 1](O, H).en;
     const tr = sp ? sp(O, H).tr : `${VISIT[b](O, H).tr} ${hostTr}`;
     const enBase = sp ? sp(O, H).en : `${enGen(ownerName)} ${BODIES[b].name.en} ${VISIT[b](O, H).en} ${hostEn}`;
+    // okuyan kişiye göre elle yazılmış metin: 'in' = diğerinin gezegeni senin evinde, 'out' = senin gezegenin onun evinde
+    const own = view ? ovText(b, house, view, view === 'in' ? ownerName : hostName) : null;
+    if (own && view) return {
+      body: b, lon, sign, house,
+      title: view === 'in'
+        ? { tr: `${O.gen} ${POSS[b]} (${SIGNS[sign].tr}) → senin ${house}. evin`, en: `${enGen(ownerName)} ${BODIES[b].name.en} (${SIGNS[sign].en}) → your ${ord(house)} house` }
+        : { tr: `Senin ${YOURP[b] ?? POSS[b]} (${SIGNS[sign].tr}) → ${H.gen} ${house}. evi`, en: `Your ${BODIES[b].name.en} (${SIGNS[sign].en}) → ${enGen(hostName)} ${ord(house)} house` },
+      text: own,
+    };
     return {
       body: b, lon, sign, house,
       title: { tr: `${O.gen} ${POSS[b]} (${SIGNS[sign].tr}) → ${H.gen} ${house}. evi`, en: `${enGen(ownerName)} ${BODIES[b].name.en} (${SIGNS[sign].en}) → ${enGen(hostName)} ${house}${house === 1 ? 'st' : house === 2 ? 'nd' : house === 3 ? 'rd' : 'th'} house` },
@@ -108,8 +121,9 @@ export function overlays(owner: Chart, host: Chart, ownerName: string, hostName:
 }
 
 /** Gezegenlerin en çok toplandığı evlerden kısa bir sonuç */
-export function overlaySummary(rows: OverlayRow[], ownerName: string, hostName: string): L | null {
+export function overlaySummary(rows: OverlayRow[], ownerName: string, hostName: string, view?: 'in' | 'out'): L | null {
   if (!rows.length) return null;
+  if (view) return overlaySummaryYou(rows, view === 'in' ? ownerName : hostName, view);
   const O = trForms(ownerName), H = trForms(hostName);
   const personal = rows.filter(r => ['sun', 'moon', 'mercury', 'venus', 'mars'].includes(r.body));
   const cnt = new Map<number, number>();
@@ -130,4 +144,26 @@ export function overlaySummary(rows: OverlayRow[], ownerName: string, hostName: 
     partsEn.push(`None of their key planets fall in the other's houses of romance or marriage; the bond is built more on friendship, daily life or shared goals.`);
   }
   return { tr: parts.join(' '), en: partsEn.join(' ') };
+}
+
+/** Özet, okuyana "sen" diliyle */
+function overlaySummaryYou(rows: OverlayRow[], other: string, view: 'in' | 'out'): L {
+  const X = trForms(other);
+  const personal = rows.filter(r => ['sun', 'moon', 'mercury', 'venus', 'mars'].includes(r.body));
+  const cnt = new Map<number, number>();
+  for (const r of personal) cnt.set(r.house, (cnt.get(r.house) ?? 0) + 1);
+  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1]).filter(([, c]) => c >= 2);
+  const love = rows.filter(r => [5, 7, 8].includes(r.house) && ['sun', 'moon', 'venus', 'mars', 'jupiter'].includes(r.body));
+  const heavy = rows.filter(r => ['saturn', 'pluto'].includes(r.body) && [1, 5, 7, 8].includes(r.house));
+  const tr: string[] = [], en: string[] = [];
+  const hsTr = top.map(([h]) => `${h}. ev (${HOUSES[h - 1].short.tr.toLocaleLowerCase('tr')})`).join(' ve ');
+  const hsEn = top.map(([h]) => `${ord(h)} house (${HOUSES[h - 1].short.en.toLowerCase()})`).join(' and ');
+  if (top.length) {
+    if (view === 'in') { tr.push(`${X.gen} kişisel gezegenleri en çok senin ${hsTr} alanında toplanıyor: hayatında en çok bu konulara dokunan kişi o.`); en.push(`${enGen(other)} personal planets gather most in your ${hsEn}: this is the part of your life they touch most.`); }
+    else { tr.push(`Senin kişisel gezegenlerin en çok ${X.gen} ${hsTr} alanında toplanıyor: onun hayatında en çok bu konulara dokunan kişi sensin.`); en.push(`Your personal planets gather most in ${enGen(other)} ${hsEn}: this is the part of their life you touch most.`); }
+  }
+  if (love.length) { tr.push(view === 'in' ? `${love.length} önemli gezegeni senin aşk, evlilik ya da yakınlık evlerine (5, 7, 8) düşüyor; onu romantik bir gözle görmen bu yüzden kolay.` : `${love.length} önemli gezegenin onun aşk, evlilik ya da yakınlık evlerine (5, 7, 8) düşüyor; seni romantik bir gözle görmesi bu yüzden kolay.`); en.push(view === 'in' ? `${love.length} of their key planets fall in your houses of romance, marriage or intimacy (5, 7, 8), so seeing them romantically comes easily.` : `${love.length} of your key planets fall in their houses of romance, marriage or intimacy (5, 7, 8), so they easily see you romantically.`); }
+  else { tr.push(view === 'in' ? `Önemli gezegenlerinden hiçbiri senin aşk ve evlilik evlerine düşmüyor; bağ daha çok dostluk, gündelik hayat ya da ortak hedefler üzerinden kurulur.` : `Önemli gezegenlerinden hiçbiri onun aşk ve evlilik evlerine düşmüyor; onun gözünde bağ daha çok dostluk, gündelik hayat ya da ortak hedefler üzerinden kurulur.`); en.push(view === 'in' ? 'None of their key planets fall in your houses of romance or marriage; the bond runs more on friendship, daily life or shared goals.' : 'None of your key planets fall in their houses of romance or marriage; for them the bond runs more on friendship, daily life or shared goals.'); }
+  if (heavy.length) { const h = heavy[0]; tr.push(view === 'in' ? `Dikkat: ${X.gen} ${POSS[h.body]} senin ${h.house}. evinde; bu alanda onun ağırlığını ya da yoğunluğunu hissedeceksin.` : `Dikkat: senin ${YOURP[h.body]} onun ${h.house}. evinde; bu alanda senin ağırlığını ya da yoğunluğunu hissedecek.`); en.push(view === 'in' ? `Note: their ${BODIES[h.body].name.en} sits in your ${ord(h.house)} house; you will feel their weight or intensity there.` : `Note: your ${BODIES[h.body].name.en} sits in their ${ord(h.house)} house; they will feel your weight or intensity there.`); }
+  return { tr: tr.join(' '), en: en.join(' ') };
 }

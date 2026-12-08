@@ -126,7 +126,7 @@ export function BondMap({ cross, me, them, myName, theirName, lang, width }: { c
       {cur ? (
         <View style={[st.panel, { marginTop: 10, borderLeftWidth: 3, borderLeftColor: natColor(cur.x.type) }]}>
           <Text style={{ fontFamily: F.serif, fontSize: 18, color: C.ink }}>{synTitle(cur.x.b, cur.x.a, cur.x.type, theirName)[lang]}</Text>
-          <Text style={[st.p, { marginTop: 4 }]}>{synWhy(cur.x.b, cur.x.a, cur.x.type)[lang]}</Text>
+          <Text style={[st.p, { marginTop: 4 }]}>{synWhy(cur.x.b, cur.x.a, cur.x.type, theirName)[lang]}</Text>
         </View>
       ) : null}
     </View>
