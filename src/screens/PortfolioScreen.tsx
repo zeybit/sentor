@@ -132,7 +132,7 @@ function TwinsPage() {
   if (!chart) return null;
   return (
     <View>
-      <Sub style={{ marginBottom: 12, maxWidth: 620 }}>{lang === 'tr' ? 'Venüs’ü ve yükseleni seninle aynı olan ünlüler. Kıyafetlerine ve makyajlarına Pinterest’ten bak; sana en yakın gerçek örnekler onlar.' : 'Celebrities who share your Venus and Rising. Look up their outfits and makeup on Pinterest.'}</Sub>
+      <Sub style={{ marginBottom: 12, maxWidth: 620 }}>{lang === 'tr' ? 'Venüs’ü ve yükseleni seninle aynı ya da en yakın olan ünlüler; her kartta neyin ortak olduğu yazıyor. Kıyafetlerine ve makyajlarına Pinterest’ten bak; sana en yakın gerçek örnekler onlar.' : 'Celebrities who share your Venus and Rising. Look up their outfits and makeup on Pinterest.'}</Sub>
       <StyleTwins venus={chart.positions.venus.sign} asc={chart.asc !== null ? Math.floor(chart.asc / 30) : null} male={profile?.gender === 'm'} lang={lang} />
     </View>
   );

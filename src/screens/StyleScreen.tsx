@@ -57,7 +57,7 @@ export default function StyleScreen() {
       <P style={{ marginBottom: 12 }}>{f.bridge[lang]}</P>
       <ShareToggle label={T('Stil kartın', 'Your style card')} build={buildStyle} filename={`stil-karti-${safeName(profile?.name ?? 'ben')}.png`} lang={lang} />
 
-      <Section title={T('Stil ikizlerin', 'Your style twins')} sub={T('Venüs’ü ve yükseleni seninle aynı olan ünlüler. Kıyafetlerine ve makyajlarına Pinterest’ten bak; sana en yakın gerçek örnekler onlar.', 'Celebrities who share your Venus and Rising. Look up their outfits and makeup on Pinterest; they are your closest real-life references.')}>
+      <Section title={T('Stil ikizlerin', 'Your style twins')} sub={T('Venüs’ü ve yükseleni seninle aynı ya da en yakın olan ünlüler; her kartta neyin ortak olduğu yazıyor. Kıyafetlerine ve makyajlarına Pinterest’ten bak; sana en yakın gerçek örnekler onlar.', 'Celebrities who share your Venus and Rising. Look up their outfits and makeup on Pinterest; they are your closest real-life references.')}>
         <StyleTwins venus={r.venus} asc={r.asc} male={male} lang={lang} />
       </Section>
 
