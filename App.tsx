@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -116,6 +116,11 @@ function Shell() {
   registerScrollTop(() => scroll.current?.scrollTo({ y: 0, animated: false }));
   const go = (t: Tab) => { setTab(t); setNotice(''); scroll.current?.scrollTo({ y: 0, animated: false }); };
   const label = (t: Tab) => LABEL[t][lang];
+  useEffect(() => {
+    if (Platform.OS !== 'android' || wide) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (tab !== 'home') { go('home'); return true; } return false; });
+    return () => sub.remove();
+  }, [tab, wide]);
 
   // Uygulama açıkken bağlantı yapıştırılırsa da daveti yakala
   useEffect(() => {
@@ -223,7 +228,13 @@ function Shell() {
   return (
     <View style={{ flex: 1 }}>
       <View style={styles.header}>
-        <Wordmark />
+        {tab === 'home' ? <Wordmark /> : (
+          <Pressable onPress={() => go('home')} accessibilityRole="button" accessibilityLabel={lang === 'tr' ? 'Ana menüye dön' : 'Back to menu'} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingRight: 8 }}>
+            <View style={{ transform: [{ rotate: '90deg' }] }}><Icon name="chevron" size={18} color={C.ink} /></View>
+            <Icon name="home" size={20} color={C.gold} />
+            <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 15, color: C.ink }}>{lang === 'tr' ? 'Menü' : 'Menu'}</Text>
+          </Pressable>
+        )}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <PersonSwitch compact onManage={() => go('settings')} />
           <Pressable onPress={() => go(tab === 'help' ? 'home' : 'help')} accessibilityRole="button" accessibilityLabel={label('help')} style={styles.iconBtn}>
@@ -235,18 +246,6 @@ function Shell() {
         </View>
       </View>
       {content}
-      <View style={styles.tabbar} accessibilityRole="tablist">
-        {MAIN.map(({ key, icon }) => {
-          const on = tab === key;
-          return (
-            <Pressable key={key} onPress={() => go(key)} style={styles.tab} accessibilityRole="tab" accessibilityLabel={label(key)} accessibilityState={{ selected: on }}>
-              <View style={{ height: 8, marginBottom: 2, opacity: on ? 1 : 0, transform: [{ rotate: '90deg' }] }}><ArrowMark size={12} /></View>
-              <View {...({ dataSet: { glow: on ? 'on' : 'off' } } as any)}><Icon name={icon} size={22} color={on ? C.gold : C.sub} filled={on} /></View>
-              <Text style={[styles.tabText, on && { color: C.ink, fontFamily: F.sansBold, fontWeight: '700' }]} numberOfLines={1}>{label(key)}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
       <Kiron onNav={navTo} />
     </View>
   );
