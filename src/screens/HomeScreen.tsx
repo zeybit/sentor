@@ -1,9 +1,9 @@
 import React from 'react';
-import { Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useStore } from '../store';
 import { useNav } from '../nav';
-import Wheel from '../ui/Wheel';
+import { ZODIAC_ART } from '../content/zodiacArt';
 import { BODIES, SIGNS, SIGN_GLYPHS } from '../content/base';
 import { C, F } from '../theme';
 
@@ -103,7 +103,7 @@ export default function HomeScreen() {
       </View>
     </View>
   );
-  const wheel = Math.min(170, inner * 0.42);
+  const wheel = Math.min(176, inner * 0.44);
   return (
     <View>
       <Pressable onPress={() => nav('chart:natal')} accessibilityRole="button" accessibilityLabel={lang === 'tr' ? 'Doğum haritanı aç' : 'Open your birth chart'}
@@ -115,7 +115,7 @@ export default function HomeScreen() {
           {row(BODIES.moon.glyph, lang === 'tr' ? 'Ay' : 'Moon', P.moon.lon)}
           {chart.asc !== null && profile.birth.timeKnown ? row('↑', lang === 'tr' ? 'Yükselen' : 'Rising', chart.asc) : null}
         </View>
-        <View style={{ width: wheel, height: wheel }} pointerEvents="none"><Wheel chart={chart} size={wheel} asteroids={false} /></View>
+        <Image source={{ uri: ZODIAC_ART[P.sun.sign] }} accessibilityLabel={SIGNS[P.sun.sign][lang]} style={{ width: wheel, height: wheel, borderRadius: wheel / 2 }} />
       </Pressable>
       {GROUPS.map(g => (
         <View key={g.tr} style={{ marginBottom: 22 }}>
