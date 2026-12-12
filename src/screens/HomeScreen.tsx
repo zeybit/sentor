@@ -26,6 +26,7 @@ const GROUPS: Group[] = [
     { to: 'chart:cartography', glyph: '⌖', tr: 'Astrokartografi', en: 'Astrocartography' },
     { to: 'chart:finder', glyph: '✧', tr: 'Finder', en: 'Finder' },
     { to: 'matrix', glyph: '◇', tr: 'Kader Matrisi', en: 'Destiny Matrix' },
+    { to: 'ask', glyph: '?', tr: 'Soru Sor', en: 'Ask a Question' },
   ] },
   { tr: 'Aşk ve ilişkiler', en: 'Love and relationships', tiles: [
     { to: 'love:compat', glyph: '⚭', tr: 'Sinastri Haritası', en: 'Synastry' },
@@ -35,16 +36,19 @@ const GROUPS: Group[] = [
     { to: 'love:spouse', glyph: '♀', tr: 'Gelecekteki Eşin', en: 'Future Partner' },
     { to: 'love:group', glyph: '⁂', tr: 'Grup Uyumu', en: 'Group Harmony' },
   ] },
-  { tr: 'Stil ve kariyer', en: 'Style and career', tiles: [
-    { to: 'portfolio', glyph: '♄', tr: 'Kariyer Raporu', en: 'Career Report' },
-    { to: 'portfolio:style', glyph: '♢', tr: 'Stilin', en: 'Your Style' },
-    { to: 'portfolio:trends', glyph: '↗', tr: 'Trendler', en: 'Trends' },
-    { to: 'ask', glyph: '?', tr: 'Soru Sor', en: 'Ask a Question' },
+  { tr: 'Stil ve görünüm', en: 'Style and looks', tiles: [
+    { to: 'portfolio:style', glyph: '✂', tr: 'Stil Formülün', en: 'Style Formula' },
+    { to: 'portfolio:twins', glyph: '☆', tr: 'Stil İkizlerin', en: 'Style Twins' },
+    { to: 'portfolio:trends', glyph: '↗', tr: 'Burç Trendleri', en: 'Zodiac Trends' },
+  ] },
+  { tr: 'Kariyer ve para', en: 'Career and money', tiles: [
+    { to: 'portfolio:s4', glyph: '♄', tr: 'Kariyer ve Para', en: 'Career and Money' },
+    { to: 'portfolio:advice', glyph: '✦', tr: 'Usta Tavsiyesi', en: 'Master Advice' },
   ] },
   { tr: 'Keşfet', en: 'Discover', tiles: [
     { to: 'explore:mirror', glyph: '◐', tr: 'Kendini Bul', en: 'Find Yourself' },
     { to: 'explore:year', glyph: '✦', tr: 'Yeni Yaşın', en: 'Your New Year' },
-    { to: 'explore:twin', glyph: '☆', tr: 'Ünlü İkizin', en: 'Celebrity Twin' },
+    { to: 'explore:twin', glyph: '♊', tr: 'Ünlü İkizin', en: 'Celebrity Twin' },
     { to: 'explore:tests', glyph: '✓', tr: 'Testler', en: 'Tests' },
     { to: 'explore:cities', glyph: '⌂', tr: 'Şehirlerin', en: 'Your Cities' },
     { to: 'explore:sky', glyph: '✹', tr: 'Gökyüzü Yaşın', en: 'Sky Age' },

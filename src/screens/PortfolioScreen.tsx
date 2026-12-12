@@ -10,6 +10,7 @@ import { scrollTop } from '../nav';
 import TrendsScreen from './TrendsScreen';
 import { takePendingKind } from '../nav';
 import StyleScreen from './StyleScreen';
+import StyleTwins from '../ui/StyleTwins';
 import { STYLE_M } from '../content/looksMale';
 import { C, serif } from '../theme';
 
@@ -126,10 +127,20 @@ function Report({ only }: { only?: 's1' | 's2' | 's3' | 's4' | 'advice' }) {
 }
 
 type Part = 'report' | 'style' | 'trends';
+function TwinsPage() {
+  const { chart, lang, profile } = useStore();
+  if (!chart) return null;
+  return (
+    <View>
+      <Sub style={{ marginBottom: 12, maxWidth: 620 }}>{lang === 'tr' ? 'Venüs’ü ve yükseleni seninle aynı olan ünlüler. Kıyafetlerine ve makyajlarına Pinterest’ten bak; sana en yakın gerçek örnekler onlar.' : 'Celebrities who share your Venus and Rising. Look up their outfits and makeup on Pinterest.'}</Sub>
+      <StyleTwins venus={chart.positions.venus.sign} asc={chart.asc !== null ? Math.floor(chart.asc / 30) : null} male={profile?.gender === 'm'} lang={lang} />
+    </View>
+  );
+}
 export default function PortfolioScreen() {
   const { s, lang, profile } = useStore();
   const pend = takePendingKind();
-  const [topic, setTopic] = useState<string | null>(() => pend === 'style' || pend === 'trends' ? pend : null);
+  const [topic, setTopic] = useState<string | null>(() => pend && ['style', 'twins', 'trends', 's4', 'advice'].includes(pend) ? pend : null);
   const { wide } = useLayout();
   const strip = (x: string) => x.replace(/^\d+\.\s*/, '');
   const t = s.pf;
@@ -139,13 +150,11 @@ export default function PortfolioScreen() {
       <H1>{t.title}</H1>
       <Sub style={{ marginBottom: 18, maxWidth: 620 }}>{profile?.name ? `${profile.name}. ` : ''}{t.method}</Sub>
       <TodayHub lang={lang} heading="" cols={wide ? 3 : 2} open={topic} onOpen={k => { setTopic(k); scrollTop(); }} back={L('Portföye dön', 'Back to portfolio')} items={[
-        { key: 's1', glyph: '◇', title: strip(t.s1), teaser: L('Estetiğin, duruşun, gardırobun, renklerin', 'Your aesthetic, posture, wardrobe, colours'), body: <Report only="s1" /> },
-        { key: 's2', glyph: '✿', title: profile?.gender === 'm' ? L('Bakım, saç ve görünüm', 'Grooming, hair and look') : strip(t.s2), teaser: profile?.gender === 'm' ? L('Bakım ve saç kesimi', 'Grooming and haircut') : L('Makyaj, ten, saç, ruj tonları', 'Makeup, skin, hair, lip shades'), body: <Report only="s2" /> },
-        { key: 's3', glyph: '♀', title: strip(t.s3), teaser: L('Eşin nasıl biri, nerede tanışırsınız', 'Who your partner is, where you meet'), body: <Report only="s3" /> },
-        { key: 's4', glyph: '◎', title: strip(t.s4), teaser: L('Kariyer, para, zihin, karmik yol', 'Career, money, mind, karmic path'), body: <Report only="s4" /> },
-        { key: 'advice', glyph: '✦', title: strip(t.advice), teaser: L('Hemen uygulayabileceğin adımlar', 'Steps you can take right away'), body: <Report only="advice" /> },
-        { key: 'style', glyph: '✂', title: L('Stil ve görünüm', 'Style and looks'), teaser: L('Sana yakışan tarz, kumaş, aksesuar', 'Styles, fabrics and accessories that suit you'), body: <StyleScreen /> },
+        { key: 'style', glyph: '✂', title: L('Stil formülün', 'Your style formula'), teaser: L('Kesim, renk, makyaj ve saç tek bir tarzda', 'Cut, colour, makeup and hair in one style'), body: <StyleScreen /> },
+        { key: 'twins', glyph: '☆', title: L('Stil ikizlerin', 'Your style twins'), teaser: L('Venüs’ü ve yükseleni seninle aynı ünlüler', 'Celebrities with your Venus and Rising'), body: <TwinsPage /> },
         { key: 'trends', glyph: '↗', title: L('Trendler', 'Trends'), teaser: L('Sosyal medyadaki burç trendleri', 'Zodiac trends on social media'), body: <TrendsScreen embedded /> },
+        { key: 's4', glyph: '◎', title: L('Kariyer ve para', 'Career and money'), teaser: L('Meslek, kazanç, zihin, karmik yol', 'Career, earnings, mind, karmic path'), body: <Report only="s4" /> },
+        { key: 'advice', glyph: '✦', title: strip(t.advice), teaser: L('Hemen uygulayabileceğin adımlar', 'Steps you can take right away'), body: <Report only="advice" /> },
       ]} />
     </View>
   );
