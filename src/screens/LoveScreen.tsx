@@ -53,11 +53,11 @@ export default function LoveScreen() {
   const [pend] = useState(() => takePendingKind());
   const [pid, setPid] = useState<string | null>(pend?.startsWith('compat:') ? pend.slice(7) : others[0]?.id ?? null);
   const [adding, setAdding] = useState(others.length === 0);
-  const [rel, setRel] = useState<Rel>('synastry');
-  const [compOpen, setCompOpen] = useState<null | 'composite' | 'davison'>(pend === 'composite' || pend === 'davison' ? pend : null);
+  const [rel, setRel] = useState<Rel>(pend === 'composite' || pend === 'davison' ? pend : 'synastry');
+  const [compOpen, setCompOpen] = useState<null | 'composite' | 'davison'>(null);
   const [bond, setBond] = useState<Bond>('love');
   const [view, setView] = useState<'readings' | 'tables'>('readings');
-  const [part, setPart] = useState<LovePart | null>(pend?.startsWith('compat') || pend === 'group' || pend === 'composite' || pend === 'davison' ? 'compat' : pend === 'story' ? 'story' : pend === 'spouse' ? 'spouse' : null);
+  const [part, setPart] = useState<LovePart | null>(pend?.startsWith('compat') || pend === 'group' ? 'compat' : pend === 'story' ? 'story' : pend === 'spouse' ? 'spouse' : null);
   // Telefonda bölüm seçilmemişse kartlar görünür; webde ilk bölüm açık gelir
   const cur: LovePart | null = part ?? (wide ? 'spouse' : null);
   const [cmode, setCmode] = useState<'pair' | 'group'>(pend === 'group' ? 'group' : 'pair');
@@ -116,13 +116,8 @@ export default function LoveScreen() {
                   {compOpen ? <RelChartReport key={compOpen} chart={compOpen === 'composite' ? data.comp : data.dav} kind={compOpen} lang={lang} asteroids={showAsteroids} desc={compOpen === 'composite' ? t.compositeDesc : t.davisonDesc} /> : null}
                 </Section>
               ) : null) : null;
-  const body = cur === null ? null : (
-    <>
-      {cur === 'story' ? <RelStory /> : cur === 'spouse' ? <SpouseBlock /> : <>
-      <Segmented items={[{ key: 'pair', label: L('İki kişi', 'Two people') }, { key: 'group', label: L('Grup', 'Group') }]} value={cmode} onChange={v => setCmode(v as 'pair' | 'group')} />
-      {cmode === 'group' ? <GroupCompat onOpenPair={id => { setPid(id); setCmode('pair'); scrollTop(); }} /> : <>
-
-      <Section title={s.compat} sub={s.compatSub}>
+  const picker = (
+      <Section title={rel === 'synastry' ? s.compat : L('Kiminle?', 'With whom?')} sub={rel === 'synastry' ? s.compatSub : L('İlişki haritası iki kişinin doğum bilgisinden hesaplanır. Bir kişi seç ya da ekle.', 'The relationship chart is built from both people’s birth data. Pick or add a person.')}>
         {others.length ? (
           <>
             <Text style={st.label}>{t.choose}</Text>
@@ -149,10 +144,17 @@ export default function LoveScreen() {
         </View>
         ) : null}
       </Section>
+  );
+  const body = cur === null ? null : (
+    <>
+      {cur === 'story' ? <RelStory /> : cur === 'spouse' ? <SpouseBlock /> : <>
+      <Segmented items={[{ key: 'pair', label: L('İki kişi', 'Two people') }, { key: 'group', label: L('Grup', 'Group') }]} value={cmode} onChange={v => setCmode(v as 'pair' | 'group')} />
+      {cmode === 'group' ? <GroupCompat onOpenPair={id => { setPid(id); setCmode('pair'); scrollTop(); }} /> : <>
+
+      {picker}
 
       {data && partner ? (
         <>
-          {pend === 'composite' || pend === 'davison' ? compSection : null}
           <Text style={st.label}>{L('Bu ilişki ne?', 'What kind of bond?')}</Text>
           <Segmented items={[{ key: 'love', label: L('Aşk', 'Love') }, { key: 'friend', label: L('Arkadaşlık', 'Friendship') }]} value={bond} onChange={v => setBond(v as Bond)} />
           <View style={{ alignItems: 'center', marginBottom: 10 }}>
@@ -178,7 +180,7 @@ export default function LoveScreen() {
               <FamousPairCard dims={data.dims} bond={bond} lang={lang} me={chart} them={pc!} myName={profile.name || L('Sen', 'You')} theirName={partner.name || L('O', 'They')} />
               {bond === 'love' ? <SharedWindows me={chart} them={pc!} meP={profile} themP={partner} lang={lang} /> : null}
               <SynastryReport me={chart} them={pc!} cross={data.cross} myName={profile.name} theirName={partner.name} lang={lang} asteroids={showAsteroids} ov={data.ov} total={data.sy.total} />
-              {pend === 'composite' || pend === 'davison' ? null : compSection}
+              {compSection}
               <Section title={data.lilly ? data.lilly.title[lang] : ''}>
                 {data.lilly?.items.map((it, i) => <View key={i} style={st.row}><P>{it.text[lang]}</P></View>)}
               </Section>
@@ -192,6 +194,30 @@ export default function LoveScreen() {
       </>}
     </>
   );
+
+  if (rel !== 'synastry') {
+    const isComp = rel === 'composite';
+    return (
+      <View>
+        <H1>{isComp ? L('Kompozit Harita', 'Composite Chart') : L('Davison Harita', 'Davison Chart')}</H1>
+        <Sub style={{ marginBottom: 12, maxWidth: 620 }}>{isComp ? t.compositeDesc : t.davisonDesc}</Sub>
+        <Segmented items={[{ key: 'composite', label: L('Kompozit', 'Composite') }, { key: 'davison', label: 'Davison' }]} value={rel} onChange={v => setRel(v as Rel)} />
+        {picker}
+        {data && partner && relChart ? (
+          <>
+            <View style={{ alignItems: 'center', marginBottom: 10 }}>
+              <Wheel chart={relChart} size={Math.min(width - 32, 460)} asteroids={showAsteroids} />
+              <Text style={[st.sub, { marginTop: 6 }]}>{profile.name || L('Sen', 'You')} + {partner.name || L('O', 'They')}</Text>
+            </View>
+            <Segmented items={[{ key: 'readings', label: t.views.readings }, { key: 'tables', label: t.views.tables }]} value={view} onChange={v => setView(v as any)} />
+            {view === 'tables'
+              ? <Tables chart={relChart} t={t} lang={lang} natal={false} asteroids={showAsteroids} showLots />
+              : <RelChartReport key={rel} chart={relChart} kind={rel} lang={lang} asteroids={showAsteroids} desc={isComp ? t.compositeDesc : t.davisonDesc} />}
+          </>
+        ) : null}
+      </View>
+    );
+  }
 
   if (wide) return (
     <View>
