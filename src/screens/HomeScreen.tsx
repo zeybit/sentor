@@ -3,7 +3,7 @@ import { Image, Pressable, Text, View, useWindowDimensions } from 'react-native'
 import Svg, { Circle } from 'react-native-svg';
 import { useStore } from '../store';
 import { useNav } from '../nav';
-import { ZODIAC_ART } from '../content/zodiacArt';
+import { ZODIAC_ART, ZODIAC_ART_CREDIT } from '../content/zodiacArt';
 import { BODIES, SIGNS, SIGN_GLYPHS } from '../content/base';
 import { C, F } from '../theme';
 
@@ -107,7 +107,7 @@ export default function HomeScreen() {
   return (
     <View>
       <Pressable onPress={() => nav('chart:natal')} accessibilityRole="button" accessibilityLabel={lang === 'tr' ? 'Doğum haritanı aç' : 'Open your birth chart'}
-        style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.glass, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 14, marginBottom: 20, overflow: 'hidden' }}>
+        style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.glass, borderRadius: 20, borderWidth: 1, borderColor: C.line, padding: 14, marginBottom: 4, overflow: 'hidden' }}>
         <View style={{ flex: 1, paddingRight: 8 }}>
           <Text numberOfLines={1} style={{ fontFamily: F.serif, fontSize: 24, color: C.ink }}>{profile.name || (lang === 'tr' ? 'Haritan' : 'Your chart')}</Text>
           <Text numberOfLines={1} style={{ fontFamily: F.sans, fontSize: 13, color: C.sub, marginTop: 2 }}>{profile.place}</Text>
@@ -117,6 +117,7 @@ export default function HomeScreen() {
         </View>
         <Image source={{ uri: ZODIAC_ART[P.sun.sign] }} accessibilityLabel={SIGNS[P.sun.sign][lang]} style={{ width: wheel, height: wheel, borderRadius: wheel / 2 }} />
       </Pressable>
+      <Text style={{ fontFamily: F.sans, fontSize: 10.5, color: C.sub, textAlign: 'right', marginBottom: 16, opacity: 0.8 }}>{ZODIAC_ART_CREDIT[lang]}</Text>
       {GROUPS.map(g => (
         <View key={g.tr} style={{ marginBottom: 22 }}>
           <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 13, letterSpacing: 1.2, color: C.sub, marginBottom: 10 }}>{g[lang].toLocaleUpperCase(lang === 'tr' ? 'tr' : 'en')}</Text>
