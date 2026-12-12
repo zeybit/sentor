@@ -13,7 +13,6 @@ import { PinStrip } from '../ui/PinStrip';
 import { C, serif } from '../theme';
 import { styleFormula } from '../content/styleUnify';
 import { buildPortfolio } from '../content/portfolio';
-import StyleTwins from '../ui/StyleTwins';
 
 export default function StyleScreen() {
   const { chart, s, lang, profile } = useStore();
@@ -57,9 +56,6 @@ export default function StyleScreen() {
       <P style={{ marginBottom: 12 }}>{f.bridge[lang]}</P>
       <ShareToggle label={T('Stil kartın', 'Your style card')} build={buildStyle} filename={`stil-karti-${safeName(profile?.name ?? 'ben')}.png`} lang={lang} />
 
-      <Section title={T('Stil ikizlerin', 'Your style twins')} sub={T('Venüs’ü ve yükseleni seninle aynı ya da en yakın olan ünlüler; her kartta neyin ortak olduğu yazıyor. Kıyafetlerine ve makyajlarına Pinterest’ten bak; sana en yakın gerçek örnekler onlar.', 'Celebrities who share your Venus and Rising. Look up their outfits and makeup on Pinterest; they are your closest real-life references.')}>
-        <StyleTwins venus={r.venus} asc={r.asc} male={male} lang={lang} />
-      </Section>
 
       <Section title={T('Renklerin', 'Your colours')} sub={T(`Venüs ${SIGNS[v].tr}: kıyafette, makyajda ve aksesuarda bu dört renk dönüyor.`, `Venus in ${SIGNS[v].en}: these four colours run through clothes, makeup and accessories.`)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
