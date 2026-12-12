@@ -1,13 +1,19 @@
 import React from 'react';
 import Svg, { Circle, Line, Path, Polygon, Polyline, Rect } from 'react-native-svg';
 
-export type IconName = 'future' | 'today' | 'chart' | 'portfolio' | 'love' | 'matrix' | 'explore' | 'ask' | 'trends' | 'settings' | 'chevron' | 'help' | 'plus' | 'close';
+export type IconName = 'home' | 'future' | 'today' | 'chart' | 'portfolio' | 'love' | 'matrix' | 'explore' | 'ask' | 'trends' | 'settings' | 'chevron' | 'help' | 'plus' | 'close';
 
 /** 24×24 çizgi ikonlar; tek kalınlık, uçlar yuvarlak */
 export default function Icon({ name, size = 22, color, filled }: { name: IconName; size?: number; color: string; filled?: boolean }) {
   const p = { stroke: color, strokeWidth: 1.6, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
+      {name === 'home' && (<>
+        <Rect x={3.5} y={3.5} width={7} height={7} rx={2} {...p} fill={filled ? color : 'none'} />
+        <Rect x={13.5} y={3.5} width={7} height={7} rx={2} {...p} />
+        <Rect x={3.5} y={13.5} width={7} height={7} rx={2} {...p} />
+        <Rect x={13.5} y={13.5} width={7} height={7} rx={2} {...p} fill={filled ? color : 'none'} />
+      </>)}
       {name === 'today' && (<>
         <Circle cx={12} cy={12} r={4} {...p} fill={filled ? color : 'none'} />
         {[0, 45, 90, 135, 180, 225, 270, 315].map(a => {

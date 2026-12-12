@@ -11,6 +11,7 @@ import Icon, { IconName } from './src/ui/Icon';
 import { C, F, onThemeChange } from './src/theme';
 import { useAppFonts } from './src/fonts';
 import TodayScreen from './src/screens/TodayScreen';
+import HomeScreen from './src/screens/HomeScreen';
 import ChartScreen from './src/screens/ChartScreen';
 import LoveScreen from './src/screens/LoveScreen';
 import PortfolioScreen from './src/screens/PortfolioScreen';
@@ -25,18 +26,18 @@ import HelpScreen from './src/screens/HelpScreen';
 import { NavCtx, setPendingKind, registerScrollTop } from './src/nav';
 import { readInviteFromUrl, sameBirth } from './src/invite';
 
-type Main = 'today' | 'chart' | 'portfolio' | 'love' | 'matrix' | 'explore' | 'ask';
+type Main = 'home' | 'today' | 'chart' | 'portfolio' | 'love' | 'matrix' | 'explore' | 'ask';
 type Tab = Main | 'settings' | 'help';
 const MAIN: { key: Main; icon: IconName }[] = [
-  { key: 'today', icon: 'today' }, { key: 'chart', icon: 'chart' }, { key: 'portfolio', icon: 'portfolio' }, { key: 'love', icon: 'love' },
+  { key: 'home', icon: 'home' }, { key: 'today', icon: 'today' }, { key: 'chart', icon: 'chart' }, { key: 'portfolio', icon: 'portfolio' }, { key: 'love', icon: 'love' },
   { key: 'matrix', icon: 'matrix' }, { key: 'explore', icon: 'explore' }, { key: 'ask', icon: 'ask' },
 ];
 const LABEL: Record<Tab, { tr: string; en: string }> = {
-  today: { tr: 'Bugün', en: 'Today' }, chart: { tr: 'Harita', en: 'Chart' }, portfolio: { tr: 'Portföy', en: 'Portfolio' }, love: { tr: 'Aşk', en: 'Love' },
+  home: { tr: 'Menü', en: 'Menu' }, today: { tr: 'Bugün', en: 'Today' }, chart: { tr: 'Harita', en: 'Chart' }, portfolio: { tr: 'Portföy', en: 'Portfolio' }, love: { tr: 'Aşk', en: 'Love' },
   matrix: { tr: 'Matris', en: 'Matrix' }, explore: { tr: 'Keşfet', en: 'Discover' }, ask: { tr: 'Soru sor', en: 'Ask' },
   settings: { tr: 'Ayarlar', en: 'Settings' }, help: { tr: 'Terimler', en: 'Glossary' },
 };
-const WIDE_SCREENS: Tab[] = ['chart', 'matrix', 'today', 'portfolio', 'love', 'explore', 'ask'];
+const WIDE_SCREENS: Tab[] = ['home', 'chart', 'matrix', 'today', 'portfolio', 'love', 'explore', 'ask'];
 
 /** Etkin kişiyi gösterir ve kişiler arasında hızlı geçiş sağlar */
 function PersonSwitch({ onManage, compact }: { onManage: () => void; compact?: boolean }) {
@@ -110,7 +111,7 @@ function Shell() {
     }
   }, [lang]);
   const { wide, tablet } = useLayout();
-  const [tab, setTab] = useState<Tab>('today');
+  const [tab, setTab] = useState<Tab>(() => (wide ? 'today' : 'home'));
   const scroll = useRef<ScrollViewInstance>(null);
   registerScrollTop(() => scroll.current?.scrollTo({ y: 0, animated: false }));
   const go = (t: Tab) => { setTab(t); setNotice(''); scroll.current?.scrollTo({ y: 0, animated: false }); };
@@ -164,7 +165,7 @@ function Shell() {
     );
   }
 
-  const Screen = { today: TodayScreen, portfolio: PortfolioScreen, love: LoveScreen, ask: HoraryScreen, chart: ChartScreen, matrix: MatrixScreen, explore: ExploreScreen, help: HelpScreen, settings: null }[tab];
+  const Screen = { home: HomeScreen, today: TodayScreen, portfolio: PortfolioScreen, love: LoveScreen, ask: HoraryScreen, chart: ChartScreen, matrix: MatrixScreen, explore: ExploreScreen, help: HelpScreen, settings: null }[tab];
   const maxW = wide && WIDE_SCREENS.includes(tab) ? 1180 : 760;
   const navTo = (t: string) => { const i = t.indexOf(':'); const tb = i < 0 ? t : t.slice(0, i), k = i < 0 ? null : t.slice(i + 1); setPendingKind(k); go(tb as Tab); setNavKey(n => n + 1); };
   // Telefonda Bugün: kaydırmasız tam ekran sahne (kendi panelini kendisi kaydırır)
@@ -225,10 +226,10 @@ function Shell() {
         <Wordmark />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <PersonSwitch compact onManage={() => go('settings')} />
-          <Pressable onPress={() => go(tab === 'help' ? 'today' : 'help')} accessibilityRole="button" accessibilityLabel={label('help')} style={styles.iconBtn}>
+          <Pressable onPress={() => go(tab === 'help' ? 'home' : 'help')} accessibilityRole="button" accessibilityLabel={label('help')} style={styles.iconBtn}>
             <Icon name={tab === 'help' ? 'close' : 'help'} color={C.ink} />
           </Pressable>
-          <Pressable onPress={() => go(tab === 'settings' ? 'today' : 'settings')} accessibilityRole="button" accessibilityLabel={label('settings')} style={styles.iconBtn}>
+          <Pressable onPress={() => go(tab === 'settings' ? 'home' : 'settings')} accessibilityRole="button" accessibilityLabel={label('settings')} style={styles.iconBtn}>
             <Icon name={tab === 'settings' ? 'close' : 'settings'} color={C.ink} />
           </Pressable>
         </View>
