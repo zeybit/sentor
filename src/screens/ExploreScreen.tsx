@@ -152,7 +152,7 @@ function MonthBars({ months, top, start, lang }: { months: number[]; top: number
 function Twins() {
   const { chart, profile, lang } = useStore();
   const [scope, setScope] = useState<'all' | 'tr' | 'world'>('all');
-  const list = useMemo(() => (chart && profile ? celebTwins(chart, profile.birth) : []), [chart, profile]);
+  const list = useMemo(() => (chart && profile ? celebTwins(chart, profile.birth, profile.gender === 'm' ? 'm' : profile.gender === 'f' ? 'f' : undefined) : []), [chart, profile]);
   const shown = list.filter(t => scope === 'all' || (scope === 'world' ? t.world : !t.world)).slice(0, 6);
   const build = useCallback(() => twinSvg(profile?.name ?? '', shown.map(t => ({ name: t.name, score: t.score, reason: t.reasons.slice(0, 2).map(r => r[lang]).join(' · ') })), lang), [shown, profile, lang]);
   if (!chart || !profile) return null;

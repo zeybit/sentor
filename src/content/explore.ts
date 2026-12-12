@@ -4,6 +4,7 @@ import { PLANETS, SIGN_RULERS, angleDiff } from '../engine/astro';
 import { destinyMatrix } from '../engine/matrix';
 import { cartography, AngleLine } from '../engine/techniques';
 import { CELEB_SIGNS } from './celebSigns';
+import { CELEB_GENDER } from './celebGender';
 import { CELEBS, Celeb } from './celebs';
 import { SIGNS, BODIES, L } from './base';
 import { ARCANA } from './arcana';
@@ -11,7 +12,7 @@ import { ARCANA } from './arcana';
 const l = (tr: string, en: string): L => ({ tr, en });
 
 // ===================== Ünlü ikizin =====================
-interface CelebData { c: Celeb; sun: number; moon: number; mercury: number; venus: number; mars: number; mx: number[]; world: boolean }
+interface CelebData { g: string; c: Celeb; sun: number; moon: number; mercury: number; venus: number; mars: number; mx: number[]; world: boolean }
 let CACHE: CelebData[] | null = null;
 function celebData(): CelebData[] {
   if (CACHE) return CACHE;
@@ -19,17 +20,17 @@ function celebData(): CelebData[] {
   CACHE = all.map(([c, world], i) => {
     const g = (k: number) => parseInt(CELEB_SIGNS[i * 5 + k], 12);
     const m = destinyMatrix(c[3], c[2], c[1]);
-    return { c, sun: g(0), moon: g(1), mercury: g(2), venus: g(3), mars: g(4), mx: [m.A, m.B, m.C, m.D, m.E], world };
+    return { g: CELEB_GENDER[i], c, sun: g(0), moon: g(1), mercury: g(2), venus: g(3), mars: g(4), mx: [m.A, m.B, m.C, m.D, m.E], world };
   });
   return CACHE;
 }
 export interface Twin { name: string; field: Celeb[4]; year: number; score: number; reasons: L[]; world: boolean }
-export function celebTwins(ch: Chart, birth: { day: number; month: number; year: number }): Twin[] {
+export function celebTwins(ch: Chart, birth: { day: number; month: number; year: number }, gender?: 'f' | 'm'): Twin[] {
   const P = ch.positions;
   const m = destinyMatrix(birth.day, birth.month, birth.year);
   const mine = [m.A, m.B, m.C, m.D, m.E];
   const MX = [l('kişilik', 'personality'), l('ruhsal yan', 'spirit'), l('yetenek', 'talent'), l('görev', 'task'), l('öz', 'core')];
-  return celebData().map(d => {
+  return celebData().filter(d => !gender || d.g === gender).map(d => {
     let s = 0; const reasons: L[] = [];
     if (d.sun === P.sun.sign) { s += 40; reasons.push(l(`İkiniz de ${SIGNS[d.sun].tr} Güneşi`, `Both ${SIGNS[d.sun].en} Suns`)); }
     else if (d.sun % 4 === P.sun.sign % 4) s += 10;

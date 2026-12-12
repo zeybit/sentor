@@ -316,7 +316,7 @@ export function answer(intent: Intent, chart: Chart, profile: Profile, lang: Lan
       break;
     }
     case 'celeb': {
-      const tw = celebTwins(chart, chart.input).slice(0, 3);
+      const tw = celebTwins(chart, chart.input, (profile as any)?.gender).slice(0, 3);
       say(`Ünlü ikizlerin: ${tw.map(t => `${t.name} (%${t.score})`).join(', ')}.`, `Your celebrity twins: ${tw.map(t => `${t.name} (${t.score}%)`).join(', ')}.`);
       if (tw[0]?.reasons.length) say(`${tw[0].name} ile ortak noktanız: ${tw[0].reasons.slice(0, 2).map(r => lc(r.tr)).join(', ')}.`, `What you share with ${tw[0].name}: ${tw[0].reasons.slice(0, 2).map(r => r.en.toLowerCase()).join(', ')}.`);
       go('Ünlü ikizin', 'Celebrity twins', 'explore:twin');

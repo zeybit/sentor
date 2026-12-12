@@ -20,7 +20,7 @@ export default function StyleTwins({ venus, asc, male, lang }: { venus: number; 
       if (t.v === venus) return 1;
       return 0;
     };
-    return TWINS.map(t => ({ t, s: score(t) + (t.g === (male ? 'm' : 'f') ? 0.5 : 0) }))
+    return TWINS.filter(t => t.g === (male ? 'm' : 'f')).map(t => ({ t, s: score(t) }))
       .filter(x => x.s >= 1).sort((a, b) => b.s - a.s).slice(0, 8);
   }, [venus, asc, male]);
   if (!list.length) return <Text style={{ fontFamily: F.sans, fontSize: 15, color: C.sub }}>{T('Bu kombinasyonda doğum saati güvenilir bir ünlü bulamadık.', 'No celebrity with a reliable birth time matches this combination yet.')}</Text>;
