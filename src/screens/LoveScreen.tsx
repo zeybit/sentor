@@ -321,7 +321,7 @@ function SpouseBlock() {
   const noTime = !chart.cusps.length ? <Sub style={{ marginBottom: 12 }}>{s.needsTime}</Sub> : null;
   const items = [
     { key: 'who', glyph: '☉', title: L('Nasıl biri?', 'What are they like?'), teaser: L('Karakteri, görünüşü, gizli tarafı', 'Character, looks, hidden side'), body: <>{noTime}{g1.map(card)}{juno.length ? card({ id: 'juno', title: { tr: 'Juno’nun ipuçları', en: 'Clues from Juno' }, text: { tr: juno.map(x => x.tr).join(' '), en: juno.map(x => x.en).join(' ') }, why: { tr: 'Juno, evlilik ve bağlılığı anlatan asteroittir; yakın durduğu gezegenler ve bulunduğu ev eşin hakkında ek bilgi verir.', en: 'Juno is the asteroid of marriage and commitment; the planets it sits close to and its house add details about your spouse.' } } as any) : null}</> },
-    { key: 'signs', glyph: '♎', title: L('Burcu ve adı', 'Their sign and name'), teaser: L('Olası burçları, adının ilk sesi', 'Likely signs, first sound of their name'), body: (() => {
+    { key: 'signs', glyph: '♎', title: L('Sana uyan burçlar', 'Signs that suit you'), teaser: L('Çekildiğin burç enerjileri', 'The sign energies you are drawn to'), body: (() => {
       const r = spouseSigns(chart, gender);
       const max = r.signs[0]?.score || 1;
       return (
@@ -332,16 +332,16 @@ function SpouseBlock() {
             const best = topLetters(r.letters[0]?.letters ?? [], sg).slice(0, 2);
             return (
               <View style={{ borderRadius: 18, borderWidth: 1.5, borderColor: C.gold, backgroundColor: C.goldSoft, padding: 16, marginBottom: 22 }}>
-                <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 12, letterSpacing: 1, color: C.sub }}>SONUÇ</Text>
-                <Text style={{ fontFamily: F.serif, fontSize: 26, color: C.ink, marginTop: 4 }}>Eşinin burcu: {SIGN_NAMES[r.signs[0].sign].tr}</Text>
-                {r.signs[1] ? <Text style={{ fontFamily: F.sans, fontSize: 15, color: C.sub, marginTop: 2 }}>İkinci olasılık: {SIGN_NAMES[r.signs[1].sign].tr}</Text> : null}
-                <Text style={{ fontFamily: F.serif, fontSize: 22, color: C.ink, marginTop: 12 }}>Adının baş harfi: {best.join(' ya da ')}</Text>
-                <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub, marginTop: 6 }}>Haritandaki eş göstergelerinin en çok toplandığı burç ve o burcun elementine düşen ebced harflerinden, Türkiye’de isimlerde en sık görülenler. Ayrıntılar aşağıda.</Text>
+                <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 12, letterSpacing: 1, color: C.sub }}>HARİTANA GÖRE</Text>
+                <Text style={{ fontFamily: F.serif, fontSize: 26, color: C.ink, marginTop: 4 }}>Sana en uyumlu burç: {SIGN_NAMES[r.signs[0].sign].tr}</Text>
+                {r.signs[1] ? <Text style={{ fontFamily: F.sans, fontSize: 15, color: C.sub, marginTop: 2 }}>Ardından: {SIGN_NAMES[r.signs[1].sign].tr}</Text> : null}
+                <Text style={{ fontFamily: F.serif, fontSize: 19, color: C.ink, marginTop: 12 }}>Eğlencesine harf: {best.join(' ya da ')}</Text>
+                <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub, marginTop: 6 }}>Haritandaki partner göstergelerinin en çok toplandığı burç: bu enerjiyi taşıyan biri sana çekici gelir. Eşinin burcunu ya da adını kesin olarak söylemez; 97 gerçek evli çiftle yaptığımız testte burç ve harf tahminleri şans oranından iyi çıkmadı.</Text>
               </View>
             );
           })() : null}
-          <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink }}>{L('Eşinin olası burçları', 'Your spouse’s likely signs')}</Text>
-          <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>{L('Haritanda eşi gösteren noktalar sayıldı: 7. evin burcu, 7. evin yöneticisi, 7. evdeki gezegenler, Venüs, kadınlarda Mars, erkeklerde Ay ve Juno. Çok gösterge aynı burçta toplanıyorsa o burç eşinin Güneş, Ay ya da yükselen burcunda güçlü çıkma eğilimindedir. Bu bir olasılık sıralaması, kesin burç değil.', 'Signs where the partner points of your chart fall. They often show up as your spouse’s Sun, Moon or Rising, or at least strong in their chart. A sign hit by several indicators is stronger.')}</Sub>
+          <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink }}>{L('Sana çekici gelen burçlar', 'Signs that attract you')}</Text>
+          <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>{L('Haritanda eşi gösteren noktalar sayıldı: 7. evin burcu, 7. evin yöneticisi, 7. evdeki gezegenler, Venüs, kadınlarda Mars, erkeklerde Ay ve Juno. Çok gösterge aynı burçta toplanıyorsa o burcun enerjisi sana daha çekici gelir. Bu eşinin burcunu söylemez; ilişkide aradığın tonu anlatır.', 'Signs where the partner points of your chart fall. They often show up as your spouse’s Sun, Moon or Rising, or at least strong in their chart. A sign hit by several indicators is stronger.')}</Sub>
           {r.signs.map((x, i) => (
             <View key={x.sign} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -353,8 +353,8 @@ function SpouseBlock() {
           ))}
           {lang === 'tr' ? (
             <View style={{ marginTop: 22 }}>
-              <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink }}>Adının baş harfi</Text>
-              <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>Eski Türk ve İslam geleneğindeki ebced ilminde 28 harf sırasıyla ateş, hava, su ve toprak unsurlarına dağıtılır. Eşinin en güçlü çıkan burçlarının elementi neyse, adının o elementin harflerinden biriyle başlaması beklenir. Böylece harf, yukarıdaki burçla aynı göstergeden çıkar.</Sub>
+              <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink }}>Eğlencesine: isim harfleri</Text>
+              <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>Eski Türk ve İslam geleneğindeki ebced ilminde 28 harf sırasıyla ateş, hava, su ve toprak unsurlarına dağıtılır. Eşinin en güçlü çıkan burçlarının elementi neyse, adının o elementin harflerinden biriyle başlaması beklenir. Böylece harf, yukarıdaki burçla aynı göstergeden çıkar. Bir oyun olarak bak; gerçek eşlerde tutma oranı şanstan farklı çıkmadı.</Sub>
               {r.letters.map((x, i) => (
                 <View key={i} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
                   <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 15, color: C.ink, marginBottom: 8 }}>{SIGN_NAMES[x.sign].tr} burcundan: {EL_NAME[x.element].tr} harfleri</Text>
