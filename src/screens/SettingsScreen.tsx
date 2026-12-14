@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useStore } from '../store';
 import { HOUSE_SYSTEMS, HouseSystem, Zodiac } from '../engine/astro';
 import BirthForm, { searchPlaces, Place } from '../ui/BirthForm';
@@ -16,6 +16,8 @@ export default function SettingsScreen({ onDone }: { onDone: () => void }) {
   const [editId, setEditId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => { if (!saved) return; const id = setTimeout(() => setSaved(null), 3500); return () => clearTimeout(id); }, [saved]);
   const [removed, setRemoved] = useState<{ p: typeof people[number]; wasActive: boolean } | null>(null);
   useEffect(() => { if (!removed) return; const id = setTimeout(() => setRemoved(null), 8000); return () => clearTimeout(id); }, [removed]);
   const [q, setQ] = useState('');
@@ -42,12 +44,28 @@ export default function SettingsScreen({ onDone }: { onDone: () => void }) {
               <Text style={[st.p, { fontWeight: p.id === activeId ? '700' : '400' }]}>{p.name || '—'}{p.id === activeId ? `, ${t.active}` : ''}</Text>
               <Text style={st.sub}>{String(p.birth.day).padStart(2, '0')}.{String(p.birth.month).padStart(2, '0')}.{p.birth.year}, {p.place}</Text>
             </Pressable>
-            <Pressable onPress={() => setEditId(editId === p.id ? null : p.id)} hitSlop={8}><Text style={{ color: C.rose }}>{t.edit}</Text></Pressable>
+            <Pressable onPress={() => setEditId(p.id)} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.rose }}>{t.edit}</Text></Pressable>
             {people.length > 1 ? <Pressable onPress={() => { setRemoved({ p, wasActive: p.id === activeId }); removePerson(p.id); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${t.remove}: ${p.name}`}><Text style={{ color: C.danger }}>{t.remove}</Text></Pressable> : null}
           </View>
         ))}
-        {editing ? <BirthForm initial={editing} submitLabel={t.save} onSubmit={v => { setProfile({ ...v, id: editing.id }); setEditId(null); onDone(); }} /> : null}
-        {adding ? <BirthForm submitLabel={t.save} onSubmit={v => { const np = addPerson(v); setActiveId(np.id); setAdding(false); }} /> : <Btn kind="ghost" title={t.addPerson} onPress={() => setAdding(true)} />}
+        {saved ? <Notice text={saved} /> : null}
+        <Btn kind="ghost" title={t.addPerson} onPress={() => setAdding(true)} />
+        <Modal visible={!!editing || adding} transparent animationType="fade" onRequestClose={() => { setEditId(null); setAdding(false); }}>
+          <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+            <View style={{ width: '100%', maxWidth: 520, maxHeight: '92%', backgroundColor: C.bg, borderRadius: 20, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 8 }}>
+                <Text style={{ flex: 1, fontSize: 20, color: C.ink, fontWeight: '600' }}>{editing ? (lang === 'tr' ? `${editing.name || 'Kişi'} düzenle` : `Edit ${editing.name || 'person'}`) : t.addPerson}</Text>
+                <Pressable onPress={() => { setEditId(null); setAdding(false); }} accessibilityRole="button" accessibilityLabel={lang === 'tr' ? 'Kapat' : 'Close'} hitSlop={10} style={{ padding: 6 }}>
+                  <Text style={{ fontSize: 22, color: C.sub }}>✕</Text>
+                </Pressable>
+              </View>
+              <ScrollView contentContainerStyle={{ padding: 18, paddingTop: 4 }} keyboardShouldPersistTaps="handled">
+                {editing ? <BirthForm key={editing.id} initial={editing} submitLabel={t.save} onSubmit={v => { setProfile({ ...v, id: editing.id }); setEditId(null); setSaved(lang === 'tr' ? `✓ ${v.name || 'Kişi'} güncellendi` : `✓ ${v.name || 'Person'} updated`); }} />
+                  : adding ? <BirthForm submitLabel={t.save} onSubmit={v => { const np = addPerson(v); setActiveId(np.id); setAdding(false); setSaved(lang === 'tr' ? `✓ ${v.name || 'Kişi'} eklendi` : `✓ ${v.name || 'Person'} added`); }} /> : null}
+              </ScrollView>
+            </View>
+          </View>
+        </Modal>
       </Section>
 
       <Section title={lang === 'tr' ? 'Sabah özeti' : 'Morning summary'}>
