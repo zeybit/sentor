@@ -5,6 +5,8 @@ import type { BodyId } from '../engine/astro';
 import { PLANETS } from '../engine/astro';
 import { crossAspects, compositeChart, davisonChart, harmonyBand } from '../engine/techniques';
 import { VENUS } from '../content/placements';
+import { spouseSigns } from '../content/spouseSigns';
+import { SIGNS as SIGN_NAMES } from '../content/base';
 import { MARS_DESIRE, PARTNER, DATING, VENUS_HOUSE_MEET, PLANET_IN_7, signOfCusp, houseRulerText } from '../content/life';
 import { synastry, SYN_LABEL } from '../content/forecast';
 import { concord } from '../content/lillyNatal';
@@ -319,6 +321,43 @@ function SpouseBlock() {
   const noTime = !chart.cusps.length ? <Sub style={{ marginBottom: 12 }}>{s.needsTime}</Sub> : null;
   const items = [
     { key: 'who', glyph: '☉', title: L('Nasıl biri?', 'What are they like?'), teaser: L('Karakteri, görünüşü, gizli tarafı', 'Character, looks, hidden side'), body: <>{noTime}{g1.map(card)}{juno.length ? card({ id: 'juno', title: { tr: 'Juno’nun ipuçları', en: 'Clues from Juno' }, text: { tr: juno.map(x => x.tr).join(' '), en: juno.map(x => x.en).join(' ') }, why: { tr: 'Juno, evlilik ve bağlılığı anlatan asteroittir; yakın durduğu gezegenler ve bulunduğu ev eşin hakkında ek bilgi verir.', en: 'Juno is the asteroid of marriage and commitment; the planets it sits close to and its house add details about your spouse.' } } as any) : null}</> },
+    { key: 'signs', glyph: '♎', title: L('Burcu ve adı', 'Their sign and name'), teaser: L('Olası burçları, adının ilk sesi', 'Likely signs, first sound of their name'), body: (() => {
+      const r = spouseSigns(chart, gender);
+      const max = r.signs[0]?.score || 1;
+      return (
+        <View>
+          {noTime}
+          <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink }}>{L('Eşinin olası burçları', 'Your spouse’s likely signs')}</Text>
+          <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>{L('Haritanda partneri anlatan noktaların düştüğü burçlar. Bu burçlar eşinin Güneş, Ay ya da yükselen burcunda sık görülür; en azından haritasında güçlü olur. Birden fazla gösterge aynı burçta toplanıyorsa o burç daha belirgindir.', 'Signs where the partner points of your chart fall. They often show up as your spouse’s Sun, Moon or Rising, or at least strong in their chart. A sign hit by several indicators is stronger.')}</Sub>
+          {r.signs.map((x, i) => (
+            <View key={x.sign} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Text style={{ fontFamily: F.serif, fontSize: 20, color: C.ink, width: 110 }}>{SIGN_NAMES[x.sign][lang]}</Text>
+                <View style={{ flex: 1, height: 8, borderRadius: 4, backgroundColor: C.line, overflow: 'hidden' }}><View style={{ width: `${Math.round(x.score / max * 100)}%`, height: 8, backgroundColor: C.rose }} /></View>
+              </View>
+              <Text style={{ fontFamily: F.sans, fontSize: 13.5, lineHeight: 20, color: C.sub, marginTop: 4 }}>{x.why.map(w => w[lang]).join(' · ')}</Text>
+            </View>
+          ))}
+          {lang === 'tr' ? (
+            <View style={{ marginTop: 22 }}>
+              <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink }}>Adının ilk sesi</Text>
+              <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>Vedik astrolojide her yıldız kümesinin (nakşatra) dört çeyreğinin bir başlangıç hecesi vardır ve isimler bu hecelerle verilir. Eşini gösteren noktaların düştüğü çeyreğin hecesi, eşinin adının bu sesle başlayabileceği şeklinde okunur. Bu bir halk geleneğidir, kesin sonuç vermez; eğlencesine bak.</Sub>
+              {r.letters.map((x, i) => (
+                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+                  <View style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: C.gold, alignItems: 'center', justifyContent: 'center', backgroundColor: C.goldSoft }}>
+                    <Text style={{ fontFamily: F.serif, fontSize: 26, color: C.ink }}>{x.letter}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 15.5, color: C.ink }}>“{x.syl}” ile başlayan isimler</Text>
+                    <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{x.from.tr} · {x.nak} nakşatrası</Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </View>
+      );
+    })() },
     { key: 'life', glyph: '♄', title: L('Hayatı ve mesleği', 'Their life and work'), teaser: L('Mesleği, hayat tarzı, ailesi ve parası', 'Work, lifestyle, family, money'), body: <>{noTime}{g2.map(card)}{derived.length ? (
       <View style={{ marginBottom: 20 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 21, lineHeight: 27, color: C.ink }}>{L('Eşinin hayatından ayrıntılar', 'Details of your spouse’s life')}</Text>

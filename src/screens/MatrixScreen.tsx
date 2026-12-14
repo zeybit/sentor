@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G, Line, Polygon, Text as SvgText } from 'react-native-svg';
 import { useStore } from '../store';
+import { AGE_EVENTS, EVENT_TAG, TAG_AGE, EventTag } from '../content/matrixEvents';
 import { destinyMatrix, compatMatrix, healthMap, ageMap, Matrix } from '../engine/matrix';
 import { COUPLE, COUPLE_INTRO, COUPLE_POS, buildCouple } from '../content/coupleArcana';
 import { ARCANA, POS, CHAKRA, MxPos, mxStory, SECTION_INTRO, ADVICE, EXPLAIN } from '../content/arcana';
@@ -654,13 +655,65 @@ export default function MatrixScreen() {
         <P>{lang === 'tr' ? `Hayatının bu döneminde ${ARCANA[ages[curIdx].arcana].name.tr} enerjisi öne çıkıyor: ${ARCANA[ages[curIdx].arcana].key.tr}.` : `In this period of your life the energy of ${ARCANA[ages[curIdx].arcana].name.en} stands out: ${ARCANA[ages[curIdx].arcana].key.en}.`} {ARCANA[ages[curIdx].arcana].plus[lang]} {ADVICE[ages[curIdx].arcana][lang]}</P>
         {ages[curIdx + 1] ? <Sub style={{ marginTop: 6 }}>{tx(`Sonraki dönem ${fmtAge(ages[curIdx + 1].age)} yaşında: ${an(ages[curIdx + 1].arcana)}`, `Next period at age ${fmtAge(ages[curIdx + 1].age)}: ${an(ages[curIdx + 1].arcana)}`, lang)}</Sub> : null}
       </View>
-      <Expand more={tx('Tüm yaşları göster', 'Show all ages', lang)} less={tx('Daha az', 'Less', lang)} initial={16} items={ages.map((a, i) => (
-        <View key={i} style={{ flexDirection: 'row', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: i === curIdx ? C.goldSoft : 'transparent' }}>
-          <Text style={{ width: 90, fontFamily: F.sans, fontSize: 14, color: C.sub, fontVariant: ['tabular-nums'] }}>{fmtAge(a.age)}–{fmtAge(ages[i + 1]?.age ?? 80)}</Text>
-          <Text style={{ flex: 1, fontFamily: F.sansMed, fontSize: 15, color: C.ink }}>{an(a.arcana)}</Text>
-          <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub, flexShrink: 1, textAlign: 'right' }}>{ARCANA[a.arcana].key[lang]}</Text>
-        </View>
-      ))} />
+      {(() => {
+        const TAGS: EventTag[] = ['marriage', 'love', 'career', 'money', 'move', 'child', 'study', 'ending'];
+        const end = (i: number) => ages[i + 1]?.age ?? 80;
+        return (
+          <View style={[st.panel, { marginBottom: 16 }]}>
+            <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink, marginBottom: 4 }}>{tx('Önemli olayların yaşları', 'Ages of key events', lang)}</Text>
+            <Sub style={{ marginBottom: 8 }}>{tx('Her yaş dilimindeki enerjiye göre evlilik, terfi, taşınma gibi konuların en çok gündeme geldiği dönemler. Altı çizili olanlar senin aşk ya da para noktanla aynı enerjiyi taşıyor, yani o konu için daha güçlü. Kesin tarih değil, kapıların daha açık olduğu yıllar.', 'Periods when marriage, promotion, moving and similar topics are most likely to come up, based on the energy of each age band. Underlined ones carry the same energy as your love or money point, so they are stronger for that topic. Not exact dates, just years when doors are more open.', lang)}</Sub>
+            {TAGS.map(tag => {
+              const [lo, hi] = TAG_AGE[tag];
+              const raw = ages.map((a, i) => ({ a, i })).filter(({ a, i }) => AGE_EVENTS[a.arcana]?.tags.includes(tag) && end(i) > lo && a.age < hi);
+              if (!raw.length) return null;
+              const strong = (n: number) => (tag === 'marriage' || tag === 'love' ? n === m.love : tag === 'money' || tag === 'career' ? n === m.money : false);
+              // bitişik dilimleri birleştir, yaşları takvim yılına çevir
+              const by = person.birth.year;
+              const spans: { s: number; e: number; strong: boolean; cur: boolean }[] = [];
+              for (const { a, i } of raw) {
+                const st0 = Math.max(a.age, lo), en0 = Math.min(end(i), hi);
+                const last = spans[spans.length - 1];
+                if (last && Math.abs(last.e - st0) < 1e-6) { last.e = en0; last.strong ||= strong(a.arcana); last.cur ||= i === curIdx; }
+                else spans.push({ s: st0, e: en0, strong: strong(a.arcana), cur: i === curIdx });
+              }
+              const yr = (x: number) => Math.floor(by + x);
+              for (let q = spans.length - 1; q >= 0; q--) if (spans[q].e - spans[q].s < 0.9) spans.splice(q, 1);
+              if (!spans.length) return null;
+              return (
+                <View key={tag} style={{ paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.line }}>
+                  <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 14.5, color: C.ink, marginBottom: 3 }}>{EVENT_TAG[tag][lang]}</Text>
+                  <Text style={{ fontFamily: F.sans, fontSize: 14.5, lineHeight: 22, color: C.ink }}>
+                    {spans.map((x, k) => {
+                      const past = x.e <= age;
+                      return (
+                        <Text key={k} style={{ color: past ? C.sub : C.ink, fontWeight: x.cur ? '700' : '400', textDecorationLine: x.strong ? 'underline' : 'none' }}>
+                          {k ? ' · ' : ''}{yr(x.s)}–{yr(x.e)}{tx(` (${Math.floor(x.s)}–${Math.floor(x.e)} yaş)`, ` (age ${Math.floor(x.s)}–${Math.floor(x.e)})`, lang)}{x.cur ? tx(' şimdi', ' now', lang) : ''}
+                        </Text>
+                      );
+                    })}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        );
+      })()}
+      <Expand more={tx('Tüm yaşları göster', 'Show all ages', lang)} less={tx('Daha az', 'Less', lang)} initial={16} items={ages.map((a, i) => {
+        const CORN = ['A', 'F', 'B', 'G', 'C', 'H', 'D', 'I', 'A'];
+        const k = Math.floor(i / 8), j = i % 8;
+        const pos = j === 0 ? tx(`${CORN[k]} noktası`, `point ${CORN[k]}`, lang) : tx(`${CORN[k]}→${CORN[k + 1]} hattı, ${j}. ara nokta`, `${CORN[k]}→${CORN[k + 1]} line, step ${j}`, lang);
+        const ev = AGE_EVENTS[a.arcana];
+        return (
+          <View key={i} style={{ paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line, backgroundColor: i === curIdx ? C.goldSoft : 'transparent' }}>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}>
+              <Text style={{ width: 82, fontFamily: F.sans, fontSize: 14, color: C.sub, fontVariant: ['tabular-nums'] }}>{fmtAge(a.age)}–{fmtAge(ages[i + 1]?.age ?? 80)}</Text>
+              <Text style={{ flex: 1, fontFamily: F.sansMed, fontSize: 15, color: C.ink }}>{an(a.arcana)}</Text>
+              <Text style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>{pos}</Text>
+            </View>
+            {ev ? <Text style={{ fontFamily: F.sans, fontSize: 13.5, lineHeight: 20, color: C.ink, marginTop: 3, marginLeft: 90 }}>{ev.text[lang]}{a.arcana === m.love ? tx(' Bu enerji aşk noktanla aynı: ilişki konuları bu dönemde daha belirgin.', ' This matches your love point: relationship matters are stronger now.', lang) : ''}{a.arcana === m.money ? tx(' Bu enerji para noktanla aynı: iş ve kazanç konuları bu dönemde daha belirgin.', ' This matches your money point: work and income matters are stronger now.', lang) : ''}</Text> : null}
+          </View>
+        );
+      })} />
     </Section>
   );
 
