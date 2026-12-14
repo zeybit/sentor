@@ -15,7 +15,7 @@ const SEVEN: BodyId[] = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', '
 const nm = (b: BodyId) => BODIES[b].name;
 
 /** Sidereal (Lahiri) boylam: harita tropikalse ayanamsa çıkarılır */
-function sid(ch: Chart, lon: number): number {
+export function sid(ch: Chart, lon: number): number {
   if (ch.zodiac === 'sidereal') return norm(lon);
   return norm(lon - lahiri(A.MakeTime(ch.utc)));
 }
