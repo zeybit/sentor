@@ -25,6 +25,13 @@ const EL_LETTERS: { tr: string[]; ar: string }[] = [
   { tr: ['B', 'P', 'V', 'Y', 'N', 'S', 'T', 'D'], ar: 'ب و ي ن ص ت ض' },
   { tr: ['C', 'Ç', 'Z', 'K', 'G', 'S'], ar: 'ج ز ك س ق ث ظ' },
 ];
+// Türkiye'de isimlerin baş harfi yaygınlığı (TÜİK en yaygın ad listelerinden kabaca): harfleri bu sırayla dizip ilk ikisini ana sonuç veriyoruz
+const COMMON_M = 'MAEYHBKSÖOİCGTDFZNRLUVPÇŞÜ';
+const COMMON_F = 'EZAMSBDYKHFNGTCİÖÜLRŞOUPVÇ';
+export function topLetters(letters: string[], spouseGender: 'f' | 'm' | null): string[] {
+  const order = spouseGender === 'f' ? COMMON_F : spouseGender === 'm' ? COMMON_M : COMMON_M + COMMON_F;
+  return [...letters].sort((a, b) => (order.indexOf(a) + 99) % 99 - (order.indexOf(b) + 99) % 99);
+}
 export const EL_NAME = [{ tr: 'ateş', en: 'fire' }, { tr: 'toprak', en: 'earth' }, { tr: 'hava', en: 'air' }, { tr: 'su', en: 'water' }];
 
 export interface SpouseSignsResult {
