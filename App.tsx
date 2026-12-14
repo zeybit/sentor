@@ -116,6 +116,7 @@ function Shell() {
   registerScrollTop(() => scroll.current?.scrollTo({ y: 0, animated: false }));
   const go = (t: Tab) => { setTab(t); setNotice(''); scroll.current?.scrollTo({ y: 0, animated: false }); };
   const label = (t: Tab) => LABEL[t][lang];
+  useEffect(() => { if (wide && tab === 'home') setTab('today'); }, [wide, tab]);
   useEffect(() => {
     if (Platform.OS !== 'android' || wide) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => { if (tab !== 'home') { go('home'); return true; } return false; });
@@ -214,7 +215,7 @@ function Shell() {
         <View style={styles.rail} accessibilityRole="navigation">
           <View style={{ paddingHorizontal: 16, marginBottom: 22 }}><Wordmark size={22} /></View>
           <View style={{ paddingHorizontal: 12, marginBottom: 22, zIndex: 50, position: 'relative' }}><PersonSwitch onManage={() => go('settings')} /></View>
-          {MAIN.map(m => <NavItem key={m.key} k={m.key} icon={m.icon} />)}
+          {MAIN.filter(m => m.key !== 'home').map(m => <NavItem key={m.key} k={m.key} icon={m.icon} />)}
           <View style={{ flex: 1 }} />
           <NavItem k="help" icon="help" />
           <NavItem k="settings" icon="settings" />
