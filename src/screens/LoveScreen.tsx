@@ -5,7 +5,7 @@ import type { BodyId } from '../engine/astro';
 import { PLANETS } from '../engine/astro';
 import { crossAspects, compositeChart, davisonChart, harmonyBand } from '../engine/techniques';
 import { VENUS } from '../content/placements';
-import { spouseSigns } from '../content/spouseSigns';
+import { spouseSigns, EL_NAME } from '../content/spouseSigns';
 import { SIGNS as SIGN_NAMES } from '../content/base';
 import { MARS_DESIRE, PARTNER, DATING, VENUS_HOUSE_MEET, PLANET_IN_7, signOfCusp, houseRulerText } from '../content/life';
 import { synastry, SYN_LABEL } from '../content/forecast';
@@ -328,7 +328,7 @@ function SpouseBlock() {
         <View>
           {noTime}
           <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink }}>{L('Eşinin olası burçları', 'Your spouse’s likely signs')}</Text>
-          <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>{L('Hem Batı astrolojisinin (7. ev, yöneticisi, 7. evdeki gezegenler, Venüs, Juno) hem de Vedik astrolojinin (sidereal 7. burç, 7. ev yöneticisi, Navamsa evlilik haritası, Darakaraka) eşi gösteren noktaları sayıldı. Çok gösterge aynı burçta toplanıyorsa o burç eşinin Güneş, Ay ya da yükselen burcunda ya da haritasında güçlü çıkma eğilimindedir. Bu bir olasılık sıralaması, kesin burç değil.', 'Signs where the partner points of your chart fall. They often show up as your spouse’s Sun, Moon or Rising, or at least strong in their chart. A sign hit by several indicators is stronger.')}</Sub>
+          <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>{L('Haritanda eşi gösteren noktalar sayıldı: 7. evin burcu, 7. evin yöneticisi, 7. evdeki gezegenler, Venüs, kadınlarda Mars, erkeklerde Ay ve Juno. Çok gösterge aynı burçta toplanıyorsa o burç eşinin Güneş, Ay ya da yükselen burcunda güçlü çıkma eğilimindedir. Bu bir olasılık sıralaması, kesin burç değil.', 'Signs where the partner points of your chart fall. They often show up as your spouse’s Sun, Moon or Rising, or at least strong in their chart. A sign hit by several indicators is stronger.')}</Sub>
           {r.signs.map((x, i) => (
             <View key={x.sign} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -340,17 +340,19 @@ function SpouseBlock() {
           ))}
           {lang === 'tr' ? (
             <View style={{ marginTop: 22 }}>
-              <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink }}>Adının ilk sesi</Text>
-              <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>Vedik astrolojide her yıldız kümesinin (nakşatra) dört çeyreğinin bir hecesi vardır. Yöntem: sidereal (Vedik) haritanda 7. ev yöneticisinin, onun bulunduğu burcun yöneticisinin ve 7. ev yöneticisinin nakşatra efendisinin düştüğü çeyreklerin heceleri; bunlara eş göstergesi Darakaraka eklenir. Eşinin adının bu seslerden biriyle başlayabileceği söylenir. Hint isimleri için geliştirilmiş bir halk geleneğidir, Türkçe isimlerde tutma oranı belirsizdir; eğlencesine bak.</Sub>
+              <Text style={{ fontFamily: F.serif, fontSize: 21, color: C.ink }}>Adının baş harfi</Text>
+              <Sub style={{ marginTop: 2, marginBottom: 10, maxWidth: 640 }}>Eski Türk ve İslam geleneğindeki ebced ilminde 28 harf sırasıyla ateş, hava, su ve toprak unsurlarına dağıtılır. Eşinin en güçlü çıkan burçlarının elementi neyse, adının o elementin harflerinden biriyle başlaması beklenir. Böylece harf, yukarıdaki burçla aynı göstergeden çıkar. Eğlencesine bak; kesin sonuç vermez.</Sub>
               {r.letters.map((x, i) => (
-                <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
-                  <View style={{ width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, borderColor: C.gold, alignItems: 'center', justifyContent: 'center', backgroundColor: C.goldSoft }}>
-                    <Text style={{ fontFamily: F.serif, fontSize: x.letters.length > 1 ? 18 : 26, color: C.ink }}>{x.letters.join(' / ')}</Text>
+                <View key={i} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+                  <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 15, color: C.ink, marginBottom: 8 }}>{SIGN_NAMES[x.sign].tr} burcundan: {EL_NAME[x.element].tr} harfleri</Text>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {x.letters.map(ch => (
+                      <View key={ch} style={{ width: 42, height: 42, borderRadius: 21, borderWidth: 1.5, borderColor: C.gold, alignItems: 'center', justifyContent: 'center', backgroundColor: C.goldSoft }}>
+                        <Text style={{ fontFamily: F.serif, fontSize: 20, color: C.ink }}>{ch}</Text>
+                      </View>
+                    ))}
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontFamily: F.sansBold, fontWeight: '700', fontSize: 15.5, color: C.ink }}>“{x.syl}” ile başlayan isimler</Text>
-                    <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub }}>{x.from.tr} · {x.nak} nakşatrası</Text>
-                  </View>
+                  <Text style={{ fontFamily: F.sans, fontSize: 13, color: C.sub, marginTop: 6 }}>Ebced harfleri: {x.arabic}</Text>
                 </View>
               ))}
             </View>

@@ -1,45 +1,35 @@
-// Eşin olası burçları ve isminin ilk sesi.
-// Burçlar iki gelenekten ayrı ayrı toplanır:
-//  Batı (tropikal, Placidus): 7. ev başlangıcının burcu, 7. ev yöneticisinin burcu, 7. evdeki kişisel gezegenler,
-//    Venüs; kadın haritasında Mars, erkek haritasında Ay; Juno.
-//  Vedik (sidereal Lahiri, tam burç evleri): 7. burç, 7. yöneticinin burcu, Navamsa'da (D9) 7. burç ve 7. yöneticinin D9 burcu,
-//    Darakaraka'nın burcu.
-// İsim: Vedik Avakahada hece tablosu (27 nakşatra × 4 pada). Kaynaklardaki yöntem: sidereal haritada 7. ev yöneticisinin
-//  nakşatrası, onun bulunduğu burcun yöneticisinin (depositor) nakşatrası ve 7. yöneticinin nakşatra efendisinin nakşatrası;
-//  ayrıca Jaimini'nin eş göstergesi Darakaraka. Halk geleneğidir; kesinlik iddiası yoktur.
+// Eşin olası burçları ve isminin baş harfleri, tek ve tutarlı bir yöntemle (Batı/tropikal astroloji):
+//  Burç: 7. ev başlangıcının burcu (3), 7. ev yöneticisinin burcu (2), 7. evdeki kişisel gezegenler (2),
+//   Venüs (1), kadın haritasında Mars / erkek haritasında Ay (1), Juno (1).
+//  Harf: en güçlü iki burcun elementinin ebced harfleri (ebced sırası ateş, hava, su, toprak diye döner; İbn Haldun).
+//  Kesinlik iddiası yoktur; eğilim gösterir.
 import type { BodyId, Chart } from '../engine/astro';
 import { SIGN_RULERS } from '../engine/astro';
 import { BODIES } from './base';
-import { sid } from './spouseDeep';
 
 type L = { tr: string; en: string };
 const l = (tr: string, en: string): L => ({ tr, en });
 const nm = (b: BodyId) => BODIES[b].name;
+const SEVEN: BodyId[] = ['sun', 'moon', 'mercury', 'venus', 'mars', 'jupiter', 'saturn'];
 
-// Avakahada tablosu (Wikipedia "Nakshatra" tablosu ile karşılaştırıldı). Türkçe okunuşla: Ch→Ç, Sh→Ş, J→C, Bh→B, Dh→D, Th→T, Gh→G, Kh→H/K, Ph→F
-const SYL: string[][] = [
-  ['Çu', 'Çe', 'Ço', 'La'], ['Li', 'Lu', 'Le', 'Lo'], ['A', 'İ', 'U', 'E'], ['O', 'Va/Ba', 'Vi/Bi', 'Vu/Bu'], ['Ve/Be', 'Vo/Bo', 'Ka', 'Ki/Ke'],
-  ['Ku', 'Ga', 'Na', 'Ça'], ['Ke', 'Ko', 'Ha', 'Hi'], ['Hu', 'He', 'Ho', 'Da'], ['Di', 'Du', 'De', 'Do'], ['Ma', 'Mi', 'Mu', 'Me'],
-  ['Mo', 'Ta', 'Ti', 'Tu'], ['Te', 'To', 'Pa', 'Pi'], ['Pu', 'Şa', 'Na', 'Ta'], ['Pe', 'Po', 'Ra', 'Ri'], ['Ru', 'Re', 'Ro', 'Ta'],
-  ['Ti', 'Tu', 'Te', 'To'], ['Na', 'Ni', 'Nu', 'Ne'], ['No', 'Ya', 'Yi', 'Yu'], ['Ye', 'Yo', 'Ba', 'Bi'], ['Bu', 'Da', 'Ba/Fa', 'Da'],
-  ['Be', 'Bo', 'Ca', 'Ci'], ['Cu/Hi', 'Ce/Hu', 'Co/He', 'Ga/Ho'], ['Ga', 'Gi', 'Gu', 'Ge'], ['Go', 'Sa', 'Si', 'Su'], ['Se', 'So', 'Da', 'Di'],
-  ['Du', 'Ta', 'Ca', 'Da/Tra'], ['De', 'Do', 'Ça', 'Çi'],
+// Ebced sırası: elif be cim dal he vav ze ha tı ye kef lam mim nun sin ayn fe sad kaf re şın te se hı zel dad zı gayn.
+// Sırayla ateş, hava, su, toprak unsurlarına düşer. Türkçe baş harf karşılıkları:
+// Ateş: elif (sesli harfler), he, tı, mim, fe, şın, zel  → A E İ I O U Ö Ü, H, T, M, F, Ş, Z
+// Hava: be, vav, ye, nun, sad, te, dad                   → B P, V, Y, N, S, T, D
+// Su: cim, ze, kef, sin, kaf, se, zı                     → C Ç, Z, K G, S
+// Toprak: dal, ha, lam, ayn, re, hı, gayn                → D, H, L, R, G Ğ ve ayn ile başlayan sesliler
+// Dizi sırası burç elementi sırasıyla aynı: 0 ateş, 1 toprak, 2 hava, 3 su (burç % 4)
+const EL_LETTERS: { tr: string[]; ar: string }[] = [
+  { tr: ['A', 'E', 'İ', 'O', 'U', 'H', 'T', 'M', 'F', 'Ş', 'Z'], ar: 'ا ه ط م ف ش ذ' },
+  { tr: ['D', 'H', 'L', 'R', 'G', 'Ö', 'Ü'], ar: 'د ح ل ع ر خ غ' },
+  { tr: ['B', 'P', 'V', 'Y', 'N', 'S', 'T', 'D'], ar: 'ب و ي ن ص ت ض' },
+  { tr: ['C', 'Ç', 'Z', 'K', 'G', 'S'], ar: 'ج ز ك س ق ث ظ' },
 ];
-const NAK = ['Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra', 'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni', 'Hasta', 'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha', 'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta', 'Shatabhisha', 'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati'];
-// Vimshottari sırası: nakşatra efendileri
-const NAK_LORD: BodyId[] = ['node', 'venus', 'sun', 'moon', 'mars', 'node', 'jupiter', 'saturn', 'mercury'].map(x => x as BodyId);
-const lordOfNak = (n: number): BodyId | 'ketu' => (n % 9 === 0 ? 'ketu' : NAK_LORD[n % 9]);
-const SEVEN: BodyId[] = ['sun', 'moon', 'mars', 'mercury', 'jupiter', 'venus', 'saturn'];
-
-function nakOf(sidLon: number) {
-  const n = Math.floor(sidLon / (360 / 27)), p = Math.floor((sidLon % (360 / 27)) / (360 / 108));
-  return { n, p, syl: SYL[n][p] };
-}
-const navamsa = (sidLon: number) => Math.floor((sidLon * 9) / 30) % 12;
+export const EL_NAME = [{ tr: 'ateş', en: 'fire' }, { tr: 'toprak', en: 'earth' }, { tr: 'hava', en: 'air' }, { tr: 'su', en: 'water' }];
 
 export interface SpouseSignsResult {
   signs: { sign: number; score: number; why: L[] }[];
-  letters: { letters: string[]; syl: string; from: L; nak: string }[];
+  letters: { element: number; letters: string[]; arabic: string; sign: number }[];
 }
 
 export function spouseSigns(ch: Chart, gender?: 'f' | 'm' | null): SpouseSignsResult {
@@ -47,48 +37,28 @@ export function spouseSigns(ch: Chart, gender?: 'f' | 'm' | null): SpouseSignsRe
   const add = (s: number, w: number, why: L) => { const e = sc.get(s) ?? { score: 0, why: [] }; e.score += w; e.why.push(why); sc.set(s, e); };
   const P = ch.positions;
   const timed = ch.asc !== null && ch.cusps.length > 0;
-  const S = (b: BodyId) => sid(ch, P[b].lon);
 
   // Batı
   if (timed) {
     const s7 = Math.floor(ch.cusps[6] / 30), r = SIGN_RULERS[s7];
-    add(s7, 3, l('Batı: 7. evinin burcu', 'Western: your 7th house sign'));
-    add(P[r].sign, 2, l(`Batı: 7. ev yöneticisi ${nm(r).tr} bu burçta`, `Western: 7th ruler ${nm(r).en} is here`));
-    for (const id of SEVEN) if (P[id].house === 7 && id !== r) add(P[id].sign, 2, l(`Batı: ${nm(id).tr} 7. evinde`, `Western: ${nm(id).en} in your 7th house`));
+    add(s7, 3, l('7. evinin burcu', 'your 7th house sign'));
+    add(P[r].sign, 2, l(`7. ev yöneticisi ${nm(r).tr} bu burçta`, `7th ruler ${nm(r).en} is here`));
+    for (const id of SEVEN) if (P[id].house === 7 && id !== r) add(P[id].sign, 2, l(`${nm(id).tr} 7. evinde`, `${nm(id).en} in your 7th house`));
   }
-  add(P.venus.sign, 1, l('Batı: Venüs’ün burcu', 'Western: your Venus sign'));
-  if (gender === 'f') add(P.mars.sign, 1, l('Batı: Mars’ın burcu (kadın haritasında erkek imgesi)', 'Western: your Mars sign (male image in a woman’s chart)'));
-  if (gender === 'm') add(P.moon.sign, 1, l('Batı: Ay’ın burcu (erkek haritasında eş imgesi)', 'Western: your Moon sign (wife image in a man’s chart)'));
-  if (P.juno) add(P.juno.sign, 1, l('Batı: Juno’nun burcu', 'Western: your Juno sign'));
+  add(P.venus.sign, 1, l('Venüs’ün burcu', 'your Venus sign'));
+  if (gender === 'f') add(P.mars.sign, 1, l('Mars’ın burcu (kadın haritasında erkek imgesi)', 'your Mars sign (male image in a woman’s chart)'));
+  if (gender === 'm') add(P.moon.sign, 1, l('Ay’ın burcu (erkek haritasında eş imgesi)', 'your Moon sign (wife image in a man’s chart)'));
+  if (P.juno) add(P.juno.sign, 1, l('Juno’nun burcu', 'your Juno sign'));
 
-  // Vedik
-  const dk = SEVEN.map(b => ({ b, d: S(b) % 30 })).sort((a, b) => a.d - b.d)[0].b;
-  add(Math.floor(S(dk) / 30), 2, l(`Vedik: Darakaraka (eş göstergesi) ${nm(dk).tr} bu burçta`, `Vedic: Darakaraka ${nm(dk).en} is here`));
-  let lord7: BodyId | null = null;
-  if (timed) {
-    const lag = Math.floor(sid(ch, ch.asc!) / 30), v7 = (lag + 6) % 12; lord7 = SIGN_RULERS[v7];
-    add(v7, 2, l('Vedik: 7. burç (sidereal)', 'Vedic: 7th sign (sidereal)'));
-    add(Math.floor(S(lord7) / 30), 2, l(`Vedik: 7. ev yöneticisi ${nm(lord7).tr} bu burçta`, `Vedic: 7th lord ${nm(lord7).en} is here`));
-    const d9_7 = (navamsa(sid(ch, ch.asc!)) + 6) % 12;
-    add(d9_7, 2, l('Vedik: Navamsa (evlilik haritası) 7. burcu', 'Vedic: Navamsa 7th sign'));
-    add(navamsa(S(lord7)), 1, l(`Vedik: 7. ev yöneticisinin Navamsa burcu`, `Vedic: 7th lord’s Navamsa sign`));
-  }
   const signs = [...sc.entries()].map(([sign, v]) => ({ sign, ...v })).sort((a, b) => b.score - a.score).slice(0, 4);
 
-  // İsim heceleri
+  // İsim harfleri: ebced harflerinin dört unsura dağılımı (İbn Haldun: ebced sırasıyla ateş, hava, su, toprak).
+  // Eşin en güçlü iki burcunun elementinin harfleri verilir; böylece burç ve isim aynı göstergeden çıkar.
   const letters: SpouseSignsResult['letters'] = [];
-  const push = (b: BodyId, from: L) => {
-    const k = nakOf(S(b)); if (letters.some(x => x.syl === k.syl)) return;
-    letters.push({ syl: k.syl, letters: [...new Set(k.syl.split('/').map(x => x[0]))], from, nak: NAK[k.n] });
-  };
-  if (lord7) {
-    push(lord7, l(`7. ev yöneticisi ${nm(lord7).tr}`, `7th lord ${nm(lord7).en}`));
-    const dep = SIGN_RULERS[Math.floor(S(lord7) / 30)];
-    if (dep !== lord7) push(dep, l(`7. ev yöneticisinin bulunduğu burcun yöneticisi ${nm(dep).tr}`, `7th lord’s dispositor ${nm(dep).en}`));
-    const nl = lordOfNak(nakOf(S(lord7)).n);
-    if (nl === 'ketu') { if (P.southNode) push('southNode', l('7. ev yöneticisinin nakşatra efendisi Ketu (Güney Ay Düğümü)', '7th lord’s nakshatra lord Ketu (South Node)')); }
-    else if (nl !== lord7) push(nl, l(`7. ev yöneticisinin nakşatra efendisi ${nm(nl).tr}`, `7th lord’s nakshatra lord ${nm(nl).en}`));
+  const els = [...new Set(signs.slice(0, 2).map(x => x.sign % 4))];
+  for (const e of els) {
+    const from = signs.find(x => x.sign % 4 === e)!;
+    letters.push({ element: e, letters: EL_LETTERS[e].tr, arabic: EL_LETTERS[e].ar, sign: from.sign });
   }
-  push(dk, l(`Darakaraka ${nm(dk).tr}`, `Darakaraka ${nm(dk).en}`));
   return { signs, letters };
 }
