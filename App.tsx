@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -43,6 +43,7 @@ const WIDE_SCREENS: Tab[] = ['home', 'chart', 'matrix', 'today', 'portfolio', 'l
 function PersonSwitch({ onManage, compact }: { onManage: () => void; compact?: boolean }) {
   const { people, activeId, setActiveId, lang, profile } = useStore();
   const [open, setOpen] = useState(false);
+  const { height: winH } = useWindowDimensions();
   return (
     <View style={{ position: 'relative', zIndex: 60 }}>
       <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityLabel={lang === 'tr' ? 'Kişi değiştir' : 'Switch person'} accessibilityState={{ expanded: open }}
@@ -59,6 +60,7 @@ function PersonSwitch({ onManage, compact }: { onManage: () => void; compact?: b
       ) : null}
       {open ? (
         <View style={{ zIndex: 2, position: 'absolute', top: 44, right: compact ? 0 : undefined, left: compact ? undefined : 0, minWidth: 230, backgroundColor: C.card, borderWidth: 1, borderColor: C.line, borderRadius: 12, paddingVertical: 6, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 }}>
+          <ScrollView style={{ maxHeight: Math.max(160, winH - 230) }} nestedScrollEnabled showsVerticalScrollIndicator keyboardShouldPersistTaps="handled">
           {people.map(p => (
             <Pressable key={p.id} onPress={() => { setActiveId(p.id); setOpen(false); }} accessibilityRole="menuitem" accessibilityState={{ selected: p.id === activeId }}
               style={({ hovered }: any) => [{ paddingVertical: 9, paddingHorizontal: 14 }, hovered && { backgroundColor: C.roseSoft }]}>
@@ -66,6 +68,7 @@ function PersonSwitch({ onManage, compact }: { onManage: () => void; compact?: b
               <Text style={{ fontFamily: F.sans, fontSize: 12, color: C.sub }}>{String(p.birth.day).padStart(2, '0')}.{String(p.birth.month).padStart(2, '0')}.{p.birth.year}, {p.place}</Text>
             </Pressable>
           ))}
+          </ScrollView>
           <Pressable onPress={() => { setOpen(false); onManage(); }} accessibilityRole="menuitem" style={{ paddingVertical: 10, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: C.line, marginTop: 4 }}>
             <Text style={{ fontFamily: F.sansMed, color: C.rose, fontSize: 14 }}>{lang === 'tr' ? 'Kişi ekle veya düzenle' : 'Add or edit people'}</Text>
           </Pressable>
