@@ -22,6 +22,39 @@ function levelText(r: BreakupResult, lang: Lang) {
   return `${bt} ${rt}`;
 }
 
+
+/** Ayrılık anı sonucunun gövdesi: özet ve üç gösterge listesi (Soru sor ve İlişki hikâyesi'nde ortak) */
+export function BreakupBody({ r, L }: { r: BreakupResult; L: Lang }) {
+  const br = r.found.filter(f => f.kind === 'breakup'), rc = r.found.filter(f => f.kind === 'reconcile'), th = r.found.filter(f => f.kind === 'third');
+  const line = (f: Ind, i: number) => <View key={f.id + i} style={st.row}><P>{f.natal ? '◆ ' : ''}{f.text[L]}</P></View>;
+  return (
+    <View>
+        <Section>
+        <P>{levelText(r, L)}</P>
+        <P style={{ marginTop: 6 }}>{L === 'tr' ? 'Bu sayılar bir olasılık değil, haritadaki işaret yoğunluğudur: tek bir madde karar vermez, birbirini destekleyen maddeler anlam taşır.' : 'These counts are not a probability, just how dense the signs are: no single item decides; items that support each other matter.'}</P>
+      </Section>
+      <Section title={(L === 'tr' ? 'Ayrılığa işaret edenler' : 'Signs of separation') + ` (${br.length})`}>
+        {br.length ? br.map(line) : <P>{L === 'tr' ? 'Bu haritada ayrılığın kalıcı olduğunu gösteren işaret bulunmadı.' : 'No signs of a lasting separation were found.'}</P>}
+      </Section>
+      <Section title={(L === 'tr' ? 'Barışmaya işaret edenler' : 'Signs of reconciling') + ` (${rc.length})`}>
+        {rc.length ? rc.map(line) : <P>{L === 'tr' ? 'Barışma göstergesi bulunmadı.' : 'No reconciliation signs found.'}</P>}
+      </Section>
+      <Section title={(L === 'tr' ? 'Üçüncü kişi işaretleri' : 'Third-party signs') + ` (${th.length})`}>
+        {th.length ? th.map(line) : <P>{L === 'tr' ? 'Belirgin bir üçüncü kişi işareti bulunmadı.' : 'No clear third-party signs.'}</P>}
+        {th.length ? <Sub style={{ marginTop: 6 }}>{L === 'tr' ? 'İki üç işaretin olması üçüncü bir kişinin olacağı anlamına gelmez; bu bölüm yalnızca ihtimale dair ipucudur.' : 'Two or three signs do not mean there is a third person; this section only hints at the possibility.'}</Sub> : null}
+      </Section>
+      {r.notes.length ? (
+        <Section title={L === 'tr' ? 'Doğum haritalarınla' : 'With the birth charts'}>
+          {r.notes.map((n, i) => <View key={i} style={st.row}><P>{n[L]}</P></View>)}
+        </Section>
+      ) : null}
+      {!r.natal ? <Sub style={{ marginBottom: 10 }}>{L === 'tr' ? 'Doğum bilgisi olmadığı için natal Satürn, güney ay düğümü ve retro karşılaştırmaları yapılamadı.' : 'No birth profile saved, so natal Saturn, South Node and retrograde comparisons were skipped.'}</Sub> : (
+        <Sub style={{ marginBottom: 10 }}>{L === 'tr' ? '◆ ile işaretli maddeler doğum haritalarıyla karşılaştırmadan geliyor.' : 'Items marked ◆ come from comparing with your birth chart.'}</Sub>
+      )}
+    </View>
+  );
+}
+
 export default function BreakupView() {
   const { lang, profile } = useStore();
   const L: Lang = lang === 'en' ? 'en' : 'tr';
@@ -50,7 +83,7 @@ export default function BreakupView() {
     if (!tm || timeProblem(time, L, true)) return setErr(timeProblem(time, L, true) || (L === 'tr' ? 'Saati 21:30 biçiminde yaz.' : 'Enter the time as 21:30.'));
     if (!place) return setErr(L === 'tr' ? 'Ayrılığın yaşandığı yeri seç.' : 'Pick where it happened.');
     try {
-      const natal = profile ? computeChart(profile.birth) : null;
+      const natal = profile ? [{ name: profile.name || (L === 'tr' ? 'Sen' : 'You'), chart: computeChart(profile.birth) }] : [];
       const r = analyzeBreakup({ year: +dm[3], month: +dm[2], day: +dm[1], hour: +tm[1], minute: +tm[2], lat: place.lat, lon: place.lon, tz: place.tz }, natal);
       setRes({ r, label: `${date}, ${time} — ${place.label}` });
     } catch { setErr(L === 'tr' ? 'Harita kurulamadı; tarih, saat ve yeri kontrol et.' : 'Could not cast the chart; check date, time and place.'); }
@@ -62,33 +95,11 @@ export default function BreakupView() {
 
   if (res) {
     const { r } = res;
-    const br = r.found.filter(f => f.kind === 'breakup'), rc = r.found.filter(f => f.kind === 'reconcile'), th = r.found.filter(f => f.kind === 'third');
     return (
       <View>
         <Sub>{res.label}</Sub>
         <H1>{L === 'tr' ? 'Ayrılık anı haritası' : 'Breakup-moment chart'}</H1>
-        <Section>
-          <P>{levelText(r, L)}</P>
-          <P style={{ marginTop: 6 }}>{L === 'tr' ? 'Bu sayılar bir olasılık değil, haritadaki işaret yoğunluğudur: tek bir madde karar vermez, birbirini destekleyen maddeler anlam taşır.' : 'These counts are not a probability, just how dense the signs are: no single item decides; items that support each other matter.'}</P>
-        </Section>
-        <Section title={(L === 'tr' ? 'Ayrılığa işaret edenler' : 'Signs of separation') + ` (${br.length})`}>
-          {br.length ? br.map(line) : <P>{L === 'tr' ? 'Bu haritada ayrılığın kalıcı olduğunu gösteren işaret bulunmadı.' : 'No signs of a lasting separation were found.'}</P>}
-        </Section>
-        <Section title={(L === 'tr' ? 'Barışmaya işaret edenler' : 'Signs of reconciling') + ` (${rc.length})`}>
-          {rc.length ? rc.map(line) : <P>{L === 'tr' ? 'Barışma göstergesi bulunmadı.' : 'No reconciliation signs found.'}</P>}
-        </Section>
-        <Section title={(L === 'tr' ? 'Üçüncü kişi işaretleri' : 'Third-party signs') + ` (${th.length})`}>
-          {th.length ? th.map(line) : <P>{L === 'tr' ? 'Belirgin bir üçüncü kişi işareti bulunmadı.' : 'No clear third-party signs.'}</P>}
-          {th.length ? <Sub style={{ marginTop: 6 }}>{L === 'tr' ? 'İki üç işaretin olması üçüncü bir kişinin olacağı anlamına gelmez; bu bölüm yalnızca ihtimale dair ipucudur.' : 'Two or three signs do not mean there is a third person; this section only hints at the possibility.'}</Sub> : null}
-        </Section>
-        {r.notes.length ? (
-          <Section title={L === 'tr' ? 'Kendi haritanla' : 'With your own chart'}>
-            {r.notes.map((n, i) => <View key={i} style={st.row}><P>{n[L]}</P></View>)}
-          </Section>
-        ) : null}
-        {!r.natal ? <Sub style={{ marginBottom: 10 }}>{L === 'tr' ? 'Doğum bilgin kayıtlı olmadığı için natal Satürn, güney ay düğümü ve retro karşılaştırmaları yapılamadı.' : 'No birth profile saved, so natal Saturn, South Node and retrograde comparisons were skipped.'}</Sub> : (
-          <Sub style={{ marginBottom: 10 }}>{L === 'tr' ? '◆ ile işaretli maddeler senin doğum haritanla karşılaştırmadan geliyor.' : 'Items marked ◆ come from comparing with your birth chart.'}</Sub>
-        )}
+        <BreakupBody r={r} L={L} />
         <Section title={L === 'tr' ? 'Ayrılık anının haritası' : 'The chart of that moment'}>
           <View style={{ alignItems: 'center' }}><Wheel chart={r.chart} size={Math.min(inner(760), 440)} /></View>
           <Sub style={{ marginTop: 8 }}>Regiomontanus · {L === 'tr' ? '1. ev ayrılan kişi, 7. ev ayrılığı yaşayan kişi' : '1st house: the one who left; 7th: the one left'}</Sub>

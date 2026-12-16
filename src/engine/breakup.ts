@@ -86,7 +86,9 @@ export interface BreakupResult {
   natal: boolean;
 }
 
-export function analyzeBreakup(inp: BreakupInput, natal?: Chart | null): BreakupResult {
+export interface NatalRef { name: string; chart: Chart }
+
+export function analyzeBreakup(inp: BreakupInput, natals: NatalRef[] = []): BreakupResult {
   const birth: BirthInput = { ...inp, timeKnown: true };
   const date = localToUtc(birth);
   const h = castHorary(date, inp.lat, inp.lon, 7);
@@ -108,6 +110,7 @@ export function analyzeBreakup(inp: BreakupInput, natal?: Chart | null): Breakup
   for (const u of OUTER) { const x = nextAspect('moon', u, date, moonExit); if (x) moonAsp.push(x); }
   moonAsp.sort((a, b) => a.date.getTime() - b.date.getTime());
 
+  const notes: L[] = [];
   // ---------- AYRILIK ----------
   const a17 = sameRuler ? null : asp(ch, r1, r7, 7);
   add('b-noasp', 'breakup', !sameRuler && !a17, cat('1. ev yöneticisi (', R1, ') ile 7. ev yöneticisi (', R7, ') arasında açı yok'));
@@ -172,19 +175,19 @@ export function analyzeBreakup(inp: BreakupInput, natal?: Chart | null): Breakup
   const retro = (['mercury', 'venus', 'mars'] as BodyId[]).filter(x => P[x].retro);
   add('b-retro', 'breakup', retro.length > 0, { tr: `Ayrılık anında retro: ${retro.map(x => nm(x).tr).join(', ')} (o gezegenin konusu çözülmeden kalır)`, en: `Retrograde at the breakup: ${retro.map(x => nm(x).en).join(', ')} (what it rules stays unresolved)` });
 
-  // ---------- Kendi natal haritanla ----------
-  const notes: L[] = [];
-  if (natal) {
-    const N = natal.positions;
-    add('n-sat-exalt', 'breakup', N.saturn.sign === 6, l('Natal Satürn’ün yücelimde (Terazi); ayrılıklarda sağlam ve soğukkanlı kalmayı kolaylaştırır', 'Natal Saturn is exalted (Libra)'), true);
+  for (const { name, chart: nat } of natals) {
+    const N = nat.positions;
+    const pre = (x: L): L => ({ tr: `${name}: ${x.tr}`, en: `${name}: ${x.en}` });
+    add('n-sat-exalt-' + name, 'breakup', N.saturn.sign === 6, pre(l('natal Satürn yücelimde (Terazi); ayrılıkta soğukkanlı ve sağlam durur', 'natal Saturn is exalted (Libra)')), true);
     const sq = ([r1, r7, 'moon'] as BodyId[]).find(x => { const d = angleDiff(N.saturn.lon, P[x].lon); return Math.abs(d - 90) <= 5 || Math.abs(d - 180) <= 5; });
-    add('n-sat-hard', 'breakup', !!sq, sq ? cat('Natal Satürn’ün, ayrılık anındaki ', nm(sq), ' göstergesine kare/karşıt açısı') : l('', ''), true);
+    add('n-sat-hard-' + name, 'breakup', !!sq, sq ? pre(cat('natal Satürn’ün, ayrılık anındaki ', nm(sq), ' göstergesine kare/karşıt açısı var')) : l('', ''), true);
     const sn = (['sun', 'moon', 'mercury', 'venus', 'mars'] as BodyId[]).find(x => angleDiff(N[x].lon, N.southNode.lon) <= 6);
-    add('n-sn-pers', 'breakup', !!sn, sn ? cat('Natal haritanda ', nm(sn), ' güney ay düğümüyle kavuşumda') : l('', ''), true);
-    const karmic = angleDiff(N.saturn.lon, ch.asc!) <= 8 || angleDiff(N.saturn.lon, ch.asc! + 180) <= 8;
-    if (karmic) notes.push(l('Natal Satürn’ün ayrılık anında yükselen/alçalan noktada: geleneksel yorumda bu ayrılık hem karmik hem de bir ders; yaşanması gerekiyordu, öğrettiği şey asıl kazanım.', 'Your natal Saturn sits on the Ascendant/Descendant of the breakup chart: traditionally a karmic separation and a lesson.'));
-    for (const x of retro) if (!N[x].retro) notes.push(cat('Natal haritanda ', nm(x), ' retro değil, ama ayrılık anında retro: bu konuda (', x === 'mercury' ? 'iletişim' : x === 'venus' ? 'sevgi ve değer' : 'eylem ve öfke', ') çözüm üretmek zorlaşır, sorunu kabul etmemek de kolaylaşır.'));
-  } else if (retro.length) notes.push(l('Natal haritanla karşılaştırmak için profilini ekle: retro bir gezegen senin haritanda da retroysa etkisi daha az sert olur.', ''));
+    add('n-sn-pers-' + name, 'breakup', !!sn, sn ? pre(cat('natal ', nm(sn), ' güney ay düğümüyle kavuşumda')) : l('', ''), true);
+    if (angleDiff(N.saturn.lon, ch.asc!) <= 8 || angleDiff(N.saturn.lon, ch.asc! + 180) <= 8)
+      notes.push(pre(l('natal Satürn, ayrılık anında yükselen/alçalan noktada: geleneksel yorumda bu ayrılık hem karmik hem de bir ders; yaşanması gerekiyordu, öğrettiği şey asıl kazanım.', 'natal Saturn sits on the Ascendant/Descendant of the breakup chart: traditionally a karmic separation and a lesson.')));
+    for (const x of retro) if (!N[x].retro) notes.push(pre(cat('natal ', nm(x), ' retro değil, ama ayrılık anında retro: bu konuda (', x === 'mercury' ? 'iletişim' : x === 'venus' ? 'sevgi ve değer' : 'eylem ve öfke', ') çözüm üretmek zorlaşır, sorunu kabul etmemek de kolaylaşır.')));
+  }
+  if (!natals.length && retro.length) notes.push(l('Natal haritanla karşılaştırmak için profilini ekle: retro bir gezegen senin haritanda da retroysa etkisi daha az sert olur.', 'Add your birth profile to compare: a planet retrograde in your own chart too is less harsh.'));
 
   // ---------- BARIŞMA ----------
   if (!sameRuler) {
@@ -258,6 +261,6 @@ export function analyzeBreakup(inp: BreakupInput, natal?: Chart | null): Breakup
     reconcile: count.reconcile >= 5 ? 'many' : count.reconcile >= 2 ? 'some' : 'few',
   } as BreakupResult['level'];
   if (sameRuler) notes.push(l('1. ve 7. ev aynı gezegen tarafından yönetiliyor; iki yöneticiyi karşılaştıran işaretler bu haritada uygulanamadı.', 'The 1st and 7th houses share a ruler, so the ruler-to-ruler checks do not apply.'));
-  return { chart: ch, r1, r7, r12, sameRuler, found, total, count, level, notes, natal: !!natal };
+  return { chart: ch, r1, r7, r12, sameRuler, found, total, count, level, notes, natal: natals.length > 0 };
 }
 

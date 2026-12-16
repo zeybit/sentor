@@ -8,6 +8,9 @@ import { searchPlaces, Place } from './BirthForm';
 import { EV_LABEL, EventCard, EvType, RelEvent, Story, eventChart, fullStory, parseEventDate, storyActs } from '../engine/relstory';
 import { Btn, Chips, Field, More, Section, Sub, st } from './kit';
 import { C, F } from '../theme';
+import { analyzeBreakup, BreakupResult } from '../engine/breakup';
+import { computeChart } from '../engine/astro';
+import { BreakupBody } from '../screens/BreakupView';
 import { maskDate, maskTime, dateProblem, timeProblem } from '../util';
 
 const TYPES: EvType[] = ['meet', 'firstMove', 'firstDate', 'start', 'breakup', 'reunion'];
@@ -63,6 +66,17 @@ export default function RelStory() {
     try { return { full: flip ? fullStory(them, me, evs) : fullStory(me, them, evs), story: flip ? storyActs(them, me, evs) : storyActs(me, them, evs) }; } catch { return null; }
   }, [chart, profile, partner, events, opts, pov]);
   const [showTech, setShowTech] = useState(false);
+  // Ayrılık anı göstergeleri: saati bilinen her ayrılık olayı için, iki kişinin doğum haritasıyla birlikte
+  const breakups = useMemo(() => {
+    if (!profile || !place) return [] as { ev: RelEvent; r: BreakupResult | null }[];
+    const natals = [{ name: profile.name || 'Sen', chart: computeChart(profile.birth) }];
+    if (partner) { try { natals.push({ name: partner.name || 'O', chart: computeChart(partner.birth) }); } catch { /* doğum bilgisi eksik */ } }
+    return events.filter(e => e.type === 'breakup').map(ev => {
+      const p = parseEventDate(ev); const pl = ev.place ?? place;
+      if (!p || !p.timed) return { ev, r: null };
+      try { return { ev, r: analyzeBreakup({ year: p.y, month: p.m, day: p.d, hour: p.h, minute: p.mi, lat: pl.lat, lon: pl.lon, tz: pl.tz }, natals) }; } catch { return { ev, r: null }; }
+    });
+  }, [profile, partner, events]);
 
   if (!chart || !profile) return null;
   const item = (i: { tech: string; text: string; voice?: string }, k: number) => (
@@ -129,6 +143,11 @@ export default function RelStory() {
         </View>
       ) : null}
       {reading ? <StoryView story={reading.story} /> : null}
+      {breakups.map(({ ev, r }) => (
+        <Section key={ev.id} title={`Ayrılık anı göstergeleri · ${ev.date}${ev.time ? ' ' + ev.time : ''}`}>
+          {r ? <BreakupBody r={r} L="tr" /> : <Sub>Bu ayrılığın göstergelerini okuyabilmem için olaya saat ekle (olayı silip saatiyle yeniden ekle). Saatsiz haritada yükselen ve evler bilinmediği için ayrılık göstergeleri güvenilir olmaz.</Sub>}
+        </Section>
+      ))}
       {reading ? (
         <Pressable onPress={() => setShowTech(o => !o)} accessibilityRole="button" accessibilityState={{ expanded: showTech }} style={({ pressed }) => [{ alignSelf: 'flex-start', borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14, marginBottom: 16 }, pressed && { opacity: 0.6 }]}>
           <Text style={{ fontFamily: F.sansMed, fontSize: 14, color: C.ink }}>{showTech ? '▴ Ayrıntılı astrolojik raporu gizle' : '▾ Ayrıntılı astrolojik rapor'}</Text>
