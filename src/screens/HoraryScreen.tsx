@@ -7,13 +7,14 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { HOUSES } from '../content/base';
 import { searchPlaces, Place } from '../ui/BirthForm';
 import Wheel from '../ui/Wheel';
-import { Btn, Field, H1, P, Section, Sub, st, useLayout } from '../ui/kit';
+import { Btn, Field, H1, P, Section, Segmented, Sub, st, useLayout } from '../ui/kit';
+import BreakupView from './BreakupView';
 import { C, serif } from '../theme';
 
 interface Asked { key: string; at: string; lat: number; lon: number; label: string; question: string }
 const HKEY = 'horary.history.v1';
 
-export default function HoraryScreen() {
+function AskView() {
   const { s, lang, profile } = useStore();
   const t = s.hq;
   const { inner } = useLayout();
@@ -156,6 +157,19 @@ export default function HoraryScreen() {
           ))}
         </Section>
       ) : null}
+    </View>
+  );
+}
+
+export default function HoraryScreen() {
+  const { lang } = useStore();
+  const [mode, setMode] = useState<'ask' | 'breakup'>('ask');
+  return (
+    <View>
+      <View style={{ marginBottom: 14 }}>
+        <Segmented items={[{ key: 'ask', label: lang === 'tr' ? 'Soru sor' : 'Ask' }, { key: 'breakup', label: lang === 'tr' ? 'Ayrılık anı' : 'Breakup moment' }]} value={mode} onChange={setMode} />
+      </View>
+      {mode === 'ask' ? <AskView /> : <BreakupView />}
     </View>
   );
 }
