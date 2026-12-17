@@ -1,72 +1,94 @@
-# Gökyüzü Haritam
+# Sentor — Gökyüzü Haritam
 
-Türkçe/İngilizce astroloji mobil uygulaması (Expo + React Native + TypeScript).
+A bilingual (TR/EN) astrology application whose interpretation layer is **fully rule-based**: no LLM calls, no backend, no accounts. One TypeScript codebase ships to web, iOS and Android, and all computation runs on the device.
 
-## Özellikler
-- **Doğum haritası:** Güneş–Plüton, Kuzey/Güney Ay Düğümü, Lilith, Şans Noktası, Vertex; ev konumları, açılar, element dengesi, gezegen güçleri (yönetici/yücelim/zarar/düşüş), ev yöneticisi yorumları, harita çarkı.
-- **Ev sistemleri (11):** Placidus, Koch, Porphyry, Regiomontanus, Campanus, Eşit, Tam Burç, Alcabitius, Topocentric, Morinus, Meridyen (kutup enlemlerinde otomatik Porphyry). Tropikal veya sidereal (Lahiri) zodyak.
-- **Asteroitler:** Chiron, Ceres, Pallas, Juno, Vesta (ayarlardan aç/kapa).
-- **Harita türleri (Harita sekmesi):** Doğum, Transit (çift çark), İkincil progresyon, Solar Arc, Güneş dönüşü, Ay dönüşü, Antiscia, Şimdiki gökyüzü — tarih çubuğuyla saat/gün/hafta/ay/yıl ileri-geri, elle tarih ve oynatma.
-- **Yorum tarzı:** Her yerleşim (burç + ev) ve her açı için ayrı başlık ve paragraf; ~70 gezegen çiftine özel açı metni, gezegen-ev metinleri, transit/progresyon/dönüş yorumları (özgün metinler).
-- **Tablolar:** Konumlar (derece, ev, deklinasyon), ev başlangıçları, üçgen açı ızgarası, element/nitelik yüzdeleri, Arap noktaları (15), orta noktalar, paraleller, sabit yıldızlar, Lilly güç tablosu.
-- **Araçlar:** Astrokartografi (MC/IC/ASC/DSC çizgileri ve yakın şehirler), Bulucu (gelecekteki transitleri arar).
-- **Stil:** Venüs (zevk), Yükselen (silüet, saç, makyaj), Ay (rahat kombin), Mars (spor), MC (iş imajı), 1. ev gezegenleri, kişisel renk paleti.
-- **Aşk:** Venüs, Mars, 5. ve 7. ev, Venüs’ün evi, 7. ev gezegenleri + kayıtlı kişilerle sinastri (çift çark, uyum yüzdesi, açı yorumları), Kompozit ve Davison haritaları.
-- **Ayarlar:** Birden çok kişi kaydı, açık/koyu tema, ev sistemi, zodyak, güncel konum.
-- **Kariyer (Portföy içinde):** MC yönü ve uygun alanlar, 10. ev gezegenleri, 6. ev çalışma tarzı, 2. ev para ilişkisi, Jüpiter ve Satürn.
-- **Bugün:** Kişisel transitler, Ay burcu/fazı/evi, günlük puanlar, retro gezegenler, gezegen saatleri, aylık transit listesi (istasyonlar ve burç geçişleri dahil), Ay takvimi (fazlar ve Ay'ın burç geçişleri).
-- **Portföy:** Hayat, stil & partner portföyü — aura ve gardırop, makyaj/ten bitişi/dudak-allık tonları/saç, gelecekteki eş profili (Alçalan, 7. ev yöneticisi, Juno, Venüs–Mars), harita yöneticisi, kariyer, 2./8. ev, Ay Düğümleri ve 3 somut tavsiye.
-- **Soru Sor (horary):** Sorunun sorulduğu an ve yer için Regiomontanus haritası; soran ve konu göstergeleri, perfection, ışık aktarımı, engelleme, refranation, karşılıklı kabul, boşta Ay, erken/geç yükselen, Satürn köşede uyarıları ve zamanlama. Kurallar William Lilly (Christian Astrology) ve Öner Döşer'e (The Art of Horary Astrology) dayanır. Sağlık, hukuk ve hamilelik soruları bilinçli olarak yoktur.
-- **Klasik tarifler (Lilly, 1647):** Yükselen ve eş görünümü Lilly'nin kuralıyla (ev burcu + yönetici burcu + Ay + evdeki gezegenler), meslek göstergeleri (MC yöneticisi ve 10. ev), klasik renkler.
-- **Doğum haritası yorumunun temeli Lilly (Christian Astrology III, 1647):** Harita sekmesinde Lilly'nin kendi karar sıralarıyla yorum — harita efendisi, mizaç (sıcak/soğuk/nemli/kuru sayımı), karakter göstergesi ve gezegen karışımları, sabit yıldızlar, zekâ (Merkür–Ay), zenginlik (göstergeler, kaynak, meşru yol, süreklilik, zamanlama), evlilik (istek, kolaylık, partnerin geldiği yer ve karakteri, aforizmalar, uyum), meslek (Merkür/Venüs/Mars beş adımlı kural, karışımlar, başarı), yolculuk, dostlar, Lilly güç tablosu (esas + ilineksel onurlar), yıllık ve aylık profeksiyon ve Güneş dönüşü (Bugün sekmesinde). Aşk sekmesindeki uyum analizine Lilly'nin "iki kişi arasındaki uyum" kuralı (Bölüm CLI) eklenir. Ömür, ölüm ve hastalık hükümleri bilinçli olarak yoktur.
-- **Trendler:** Sosyal medyada en çok konuşulan 30 yerleşim; haritanda olanlar, popüler iddia + astrolojik anlamıyla (özgün metin).
+The interesting part is not the horoscope; it is the engineering problem underneath: an ephemeris-accurate calculation engine, a large corpus of hand-authored interpretation data, and a thin UI that composes the two without either knowing about the other.
 
-- **Önemli dönemler (Harita > Transit ve Progresyon yanında):** Aşk ve evlilik, kariyer, ev ve aile, yolculuk ve eğitim, büyük değişim için öne çıkan dönemler. Yıllık profeksiyon, Jüpiter–Satürn ve dış gezegen transitleri, Ay düğümleri, tutulmalar, ikincil progresyon ve solar arc aynı aya işaret ettikçe dönemin puanı artar. Geçmiş dönemler doğrulama için gösterilir.
-- **Gelecekteki eşin:** 7. ev burcu, yöneticisinin burcu ve evi, 7. evdeki gezegenler, Juno ve Satürn/Jüpiter bağlantılarından karakter, görünüş, iş ve hayat, tanışma yeri, yaş ve kültür eğilimi; en güçlü evlilik dönemleri ve her yorumun nedeni.
-- **Kader matrisi:** Doğum tarihinden 22 Büyük Arkana ile matris (kişisel ve ata karesi, merkez, yetenek kanalı, karmik kuyruk, aşk ve para kanalı, 8 amaç), enerji haritası (7 çakra tablosu), 80 yıllık yaş haritası ve iki kişilik uyum matrisi. Formüller yaygın hesaplayıcılarla karşılaştırıldı.
-- **Portföy:** Rapor, Stil ayrıntıları ve Aşk ve uyum (sinastri, kompozit, Davison) tek sekmede.
-- **Tasarım:** Siyanotip paleti (Prusya mavisi, serin kâğıt, kadife çiçeği vurgusu), EB Garamond + Hanken Grotesk; telefonda alt sekme çubuğu, geniş ekranda yan menü ve iki sütunlu harita/matris görünümü; açık ve koyu tema. Kişi değiştirici, terimler sözlüğü, silmeyi geri alma, klavye odağı ve azaltılmış hareket desteği.
+## Why it is built this way
 
-## Doğruluk
-- Gezegen konumları `astronomy-engine` ile hesaplanır (görünür, geosentrik, tropikal, gerçek ekliptik).
-- `npm run verify`: 400 rastgele haritayı Swiss Ephemeris ile karşılaştırır. Son sonuç: gezegenlerde ≤ 21″, ev başlangıçları/ASC/MC ≤ 0.3″, burç/ev/retro uyuşmazlığı 0. Lilith (ortalama apoje) ≈ 7′ farkla. 11 ev sistemi, sidereal, asteroitler, progresyon, Güneş dönüşü, Ay fazları ve gün doğumu da Swiss Ephemeris ile test edilir. Asteroitler Swiss Ephemeris dosyasından üretilmiş 1900–2100 tablosundan okunur ( test: `SE_EPHE_PATH=<seas_18.se1 klasörü> npm run verify`).
-- Doğum saati IANA saat dilimi veritabanıyla (yaz saati ve tarihsel değişiklikler dahil) UTC’ye çevrilir.
-- Şehir arama: Open-Meteo Geocoding (internet), çevrimdışıyken yerleşik şehir listesi; elle koordinat da girilebilir.
+| Decision | Reason |
+|---|---|
+| **Rule-based interpretation, no LLM** | Output is deterministic, reviewable and free to run. Every sentence can be traced to a table entry and a calculated condition. |
+| **Local-first, no server** | Birth data is personal. It never leaves the device (AsyncStorage), there is no auth surface, and hosting is a static bundle. |
+| **Engine / content / UI separation** | Calculation, text and presentation change at different rates and for different reasons, so they live in separate layers with one-way dependencies. |
+| **One codebase, three targets** | Expo + `react-native-web`; native-only code (notifications, widgets) is isolated so it is not bundled for web. |
 
-## Çalıştırma
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph engine["src/engine — pure functions"]
+    A[astro.ts<br/>ephemeris, houses, aspects]
+    B[techniques.ts<br/>synastry, composite, Davison]
+    C[breakup / horary / tier / timeline]
+  end
+  subgraph content["src/content — data tables"]
+    D[interpretation corpus<br/>TR/EN, ~100 modules]
+    E[synLookup / compLookup<br/>keyed resolvers]
+  end
+  subgraph ui["src/ui + src/screens"]
+    F[screens, charts, share cards]
+  end
+  S[(store.tsx<br/>AsyncStorage)]
+  A --> B --> C
+  C --> F
+  D --> E --> F
+  S <--> F
+```
+
+- **`src/engine/` (~4.5k LOC): pure and UI-free.** Takes a `BirthInput`, returns a `Chart`. Planet positions come from `astronomy-engine`; house systems (11), progressions, solar arc, returns, synastry cross-aspects, composite/Davison construction, horary judgement and the breakup-indicator analysis are all plain functions, so they are testable in isolation with `tsx`.
+- **`src/content/` (~100 modules, ~18k LOC): data, not logic.** Interpretation text is stored as typed tables keyed by planet/sign/house/aspect. Resolvers (`synLookup.ts`, `compLookup.ts`) merge the table shards and look up by key, with a defined fallback path when a hand-written entry does not exist. Adding a reading means adding rows; no control flow changes.
+- **`src/ui/` + `src/screens/` (~8k LOC): composition only.** Screens ask the engine for facts and the content layer for words, then render. Shared primitives live in `kit.tsx`; share cards are generated as SVG.
+- **State:** `store.tsx` holds the active profile and saved people. Persistence is device-local.
+- **Native-only code** (daily notification, home-screen widget) sits under `src/native/` and `src/widgets/` and is excluded from the web bundle.
+
+### Notable design details
+
+- **Side-aware synastry text.** Synastry readings are written from the reader's point of view. Table entries carry separate `x`/`y` sides, and a placeholder system (`{O}`, `{Onun}`, `{Ona}`…) inflects the other person's name with correct Turkish vowel harmony at render time, falling back to pronouns when no name is set.
+- **Graceful degradation on missing data.** Without a birth time, houses and the Ascendant are not computed and the UI says so explicitly instead of guessing.
+- **Honest scope limits.** Some features are intentionally absent (e.g. health and lifespan judgements in horary), and sign-level heuristics such as the tier list are labelled as such in the UI.
+
+## Correctness
+
+Astronomy is the part that must not be approximate, so it is checked against an independent reference:
+
+- `npm run verify` compares 400 random charts against **Swiss Ephemeris**. Last recorded result: planets within 21″, house cusps / ASC / MC within 0.3″, zero sign/house/retrograde mismatches; Lilith (mean apogee) differs by about 7′.
+- The 11 house systems, sidereal zodiac, asteroids, progressions, solar returns, lunar phases and sunrise are covered by the same harness.
+- Local birth time is converted to UTC through the IANA tz database (`@js-joda/timezone`), including historical DST changes.
+- Horary timing is tested separately: `npx tsx test/horary.ts`.
+
+Type safety is enforced with `tsc --noEmit` (`npm run typecheck`).
+
+## Stack
+
+Expo SDK 58 · React Native 0.88 · React 19 · TypeScript 6 · `react-native-web` · `astronomy-engine` · `@js-joda` · `react-native-svg` · Cloudflare Workers (static assets)
+
+## Running it
+
 ```bash
 npm install
-npx expo start          # telefonda Expo Go ile QR kodu okut
+npx expo start            # Expo Go / simulator
 npm run typecheck
-npm run verify          # Swiss Ephemeris ile doğruluk testi
-npm run build:web       # web çıktısı → dist/
-```
-Horary testi: `npx tsx test/horary.ts` (açı anları Swiss Ephemeris ile karşılaştırılır).
-
-Mağaza derlemesi: `npx eas-cli@latest build --platform android` (veya ios).
-
-## Cloudflare ile yayın
-Repodaki `wrangler.jsonc`, `dist/` klasörünü Cloudflare Workers'ta statik site olarak yayınlar.
-- Deploy command: `npx wrangler deploy` (derleme dosyadaki `build.command` ile otomatik yapılır)
-- Worker adı `wrangler.jsonc` içindeki `name` ile aynı olmalı (`sentor`).
-
-`main` dalına yapılan her push otomatik olarak yeniden yayınlanır.
-
-## Not
-Astroloji bilimsel olarak kanıtlanmış bir yöntem değildir; uygulama eğlence ve kişisel keşif amaçlıdır. Bu not uygulamanın Ayarlar > Hakkında bölümünde ve giriş ekranında yer alır.
-
-## Telefon uygulaması (bildirim ve widget)
-
-Sabah özeti bildirimi ve ana ekran widget'ı yalnızca telefon uygulamasında çalışır (`src/native/daily.native.ts`, `src/widgets/`). Webde bu kodlar paketlenmez.
-
-İlk derleme (EAS, bulutta; Mac ya da Android Studio gerekmez):
-
-```bash
-npx eas-cli@latest login                 # Expo hesabı
-npx eas-cli@latest init                  # projeyi Expo hesabına bağlar (app.json'a projectId yazar)
-npx eas-cli@latest build -p android --profile preview      # telefona kurulabilir .apk
-npx eas-cli@latest build -p ios --profile development      # iPhone için Apple Developer hesabı gerekir
+npm run verify            # accuracy harness vs Swiss Ephemeris
+npm run build:web         # static build -> dist/
 ```
 
-- Paket kimliği `com.zeybit.sentor` (app.json). Mağazaya ilk yüklemeden sonra değiştirilemez.
-- Widget Expo Go'da çalışmaz; development ya da preview derlemesi gerekir.
+Store builds: `npx eas-cli@latest build --platform android|ios`.
+
+## Deployment
+
+Pushes to `main` build the web target and deploy it to Cloudflare Workers as a static site (`wrangler.jsonc`). Android builds run from `.github/workflows/android.yml`.
+
+## Trade-offs and what I would do next
+
+- **Corpus consistency is the main risk.** Hand-written content grows faster than anyone can proofread. A lint step that detects duplicated or near-duplicate sentences across tables would catch drift automatically.
+- **Screen-level tests are thin.** The engine has a verification harness; the UI is checked manually. Snapshot or interaction tests on the main flows would be the next investment.
+- **No sync.** Local-first means data does not follow the user to a new device. An encrypted export/import of profiles is the smallest fix that does not introduce a backend.
+
+## Docs
+
+- [Feature reference (Turkish)](docs/FEATURES.tr.md)
+
+## Disclaimer
+
+Astrology is not scientifically validated. The app is for entertainment and personal reflection, and says so in-app.
