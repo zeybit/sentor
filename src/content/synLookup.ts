@@ -8,11 +8,12 @@ import { SYN_C } from './synTextsC';
 import { SYN_D } from './synTextsD';
 import { SYN_E } from './synTextsE';
 import { SYN_F } from './synTextsF';
+import { SYN_G } from './synTextsG';
 import { OVT_A } from './ovTextsA';
 import { OVT_B } from './ovTextsB';
 import { OVT_C } from './ovTextsC';
 
-const SYN: Record<string, SynEntry> = { ...SYN_A, ...SYN_B, ...SYN_C, ...SYN_D, ...SYN_E, ...SYN_F };
+const SYN: Record<string, SynEntry> = { ...SYN_A, ...SYN_B, ...SYN_C, ...SYN_D, ...SYN_E, ...SYN_F, ...SYN_G };
 const OVT: Record<string, Record<number, OvText>> = { ...OVT_A, ...OVT_B, ...OVT_C };
 
 const fam = (t: AspectType): 'conj' | 'soft' | 'hard' | null =>
