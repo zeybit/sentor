@@ -186,3 +186,16 @@ ${kw.map((k, j) => T(420, y + 66 + j * 42, 32, r.col, k, { anchor: 'start' })).j
 ${T(540, 1765, 56, '#E3ECF3', `${m.tail[2]} · ${m.tail[1]} · ${m.tail[0]}`, { font: SERIF })}`;
   return frame(partner ? tx('UYUM MATRİSİMİZ', 'OUR COMPATIBILITY MATRIX', lang) : tx('KADER MATRİSİM', 'MY DESTINY MATRIX', lang), partner ? `${name} & ${partner}` : (name || tx('Matrisim', 'My matrix', lang)), body + tail);
 }
+
+// ---------------- Burç tier listem ----------------
+export function tierSvg(name: string, rows: { tier: string; signs: string[]; col: string }[], flag: string, lang: Lang) {
+  const body = rows.map((r, i) => {
+    const y = 590 + i * 190;
+    return `<rect x="100" y="${y - 70}" width="880" height="160" rx="28" fill="#ffffff" fill-opacity="0.06" stroke="${r.col}" stroke-opacity="0.7" stroke-width="2"/>
+<rect x="100" y="${y - 70}" width="150" height="160" rx="28" fill="${r.col}" fill-opacity="0.9"/>
+${T(175, y + 30, 100, '#06080A', r.tier, { font: SERIF })}
+${wrap(r.signs.join(' · '), 22).slice(0, 2).map((t, k, a) => T(290, y + (a.length > 1 ? -6 + k * 62 : 24), 54, '#E3ECF3', t, { anchor: 'start', font: SERIF })).join('')}`;
+  }).join('');
+  const f = wrap(flag, 44).slice(0, 2).map((t, i) => T(540, 1590 + i * 52, 36, '#F28A5B', t)).join('');
+  return frame(lang === 'tr' ? 'BURÇ TIER LİSTEM' : 'MY SIGN TIER LIST', name, body + f);
+}

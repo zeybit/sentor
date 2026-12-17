@@ -23,15 +23,16 @@ import { scrollTop, takePendingKind } from '../nav';
 import { TodayHub } from '../ui/Cosmic';
 import { SkyAge } from '../ui/ExtrasUI';
 import Mirror from '../ui/Mirror';
+import { PastLife, TierView, FutureNote } from './ExploreExtras';
 
 type Lang = 'tr' | 'en';
 const tx = (tr: string, en: string, lang: Lang) => (lang === 'tr' ? tr : en);
-type Part = 'mirror' | 'year' | 'twin' | 'tests' | 'cities' | 'sky';
+type Part = 'mirror' | 'year' | 'twin' | 'tests' | 'cities' | 'sky' | 'past' | 'tier' | 'note';
 const YEAR = 365.2422 * 864e5, DAY = 864e5;
 
 export default function ExploreScreen() {
   const { lang, chart } = useStore();
-  const [part, setPart] = useState<Part | null>(() => { const k = takePendingKind(); return (['mirror', 'year', 'twin', 'tests', 'cities', 'sky'] as Part[]).includes(k as Part) ? (k as Part) : null; });
+  const [part, setPart] = useState<Part | null>(() => { const k = takePendingKind(); return (['mirror', 'year', 'twin', 'tests', 'cities', 'sky', 'past', 'tier', 'note'] as Part[]).includes(k as Part) ? (k as Part) : null; });
   const { wide } = useLayout();
   return (
     <View>
@@ -44,6 +45,9 @@ export default function ExploreScreen() {
         { key: 'tests', glyph: '?', title: tx('Testler', 'Tests', lang), teaser: tx('Haritanla kısa kişilik testleri', 'Quick personality tests', lang), body: <Tests /> },
         { key: 'cities', glyph: '⌖', title: tx('Şehirlerin', 'Your cities', lang), teaser: tx('Sana iyi gelen şehirler ve neden', 'The cities that suit you and why', lang), body: <Cities /> },
         { key: 'sky', glyph: '◷', title: tx('Gökyüzü yaşın', 'Your sky age', lang), teaser: tx('Gökyüzüne göre kaç yaşındasın?', 'How old are you by the sky?', lang), body: chart ? <SkyAge chart={chart} lang={lang} /> : null },
+        { key: 'past', glyph: '☾', title: tx('Geçmiş yaşamın', 'Your past life', lang), teaser: tx('Güney ay düğümüne göre eski rolün ve taşıdığın refleks', 'Your old role and the reflex you carry, from your South Node', lang), body: <PastLife /> },
+        { key: 'tier', glyph: '♛', title: tx('Burç tier listen', 'Your sign tier list', lang), teaser: tx('12 burcun senin haritana göre sıralaması, kırmızı bayrak burcun', 'The 12 signs ranked for your chart, plus your red-flag sign', lang), body: <TierView /> },
+        { key: 'note', glyph: '✉', title: tx('Geleceğe not', 'Note to future you', lang), teaser: tx('Yaz, mühürle; seçtiğin gün açılsın', 'Write it, seal it; it opens on the day you pick', lang), body: <FutureNote /> },
       ]} />
     </View>
   );
